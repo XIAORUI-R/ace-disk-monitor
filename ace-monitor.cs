@@ -19,6 +19,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Management;
@@ -42,6 +43,16 @@ namespace AceDiskMonitor
             if (Table.TryGetValue(Lang, out d) && d.TryGetValue(key, out v)) return v;
             if (Table["zh-CN"].TryGetValue(key, out v)) return v;
             return key;
+        }
+        // 数字格式跟随所选语言而非系统区域
+        public static CultureInfo Culture
+        {
+            get { try { return CultureInfo.GetCultureInfo(Lang); } catch { return CultureInfo.InvariantCulture; } }
+        }
+        public static string F(string key, params object[] args)
+        {
+            try { return string.Format(Culture, T(key), args); }
+            catch { return T(key); }
         }
         public static void Load()
         {
@@ -68,16 +79,16 @@ namespace AceDiskMonitor
         private static Dictionary<string, Dictionary<string, string>> Build()
         {
             var t = new Dictionary<string, Dictionary<string, string>>();
-            t["zh-CN"] = new Dictionary<string, string> { {"AppTitle","ACE 硬盘监控"}, {"Waiting","等待 ACE 进程…"}, {"DataSource","数据来源：{0}"}, {"Initializing","初始化中…"}, {"AutoStart","开机自启动"}, {"ReadSpeed","读取速度"}, {"WriteSpeed","写入速度"}, {"ReadIops","读取 IOPS"}, {"PerSec","次/秒"}, {"MetaOps","元数据操作"}, {"ChartTitle","磁盘活动趋势（最近 180 秒）"}, {"SessionInfo","会话信息"}, {"ProcCount","进程数"}, {"SessionDuration","会话时长"}, {"TotalRead","累计读取"}, {"TotalWrite","累计写入"}, {"PeakRead","峰值读取"}, {"PeakWrite","峰值写入"}, {"AlarmCount","报警次数"}, {"ThresholdTitle","当前阈值"}, {"ProcDetailTitle","ACE 进程明细"}, {"TrayShow","显示主窗口"}, {"TrayExit","退出监控"}, {"ThresholdText","写入报警：写 ≥ {0:N1} MB/s 持续 {1} 秒\n突发写入报警：单进程写 ≥ {2:N1} MB/s\n累计写入报警：单次会话 ≥ {3:N0} GB\n（读取、扫描、元数据不报警）"}, {"DurHMS","{0}时{1:00}分{2:00}秒"}, {"DurMS","{0}分{1:00}秒"}, {"DurS","{0:N0}秒"}, {"LogAutoStartOn","已启用开机自启动：{0}"}, {"LogAutoStartOff","已关闭开机自启动"}, {"LogAutoStartFail","自启动操作失败：{0}"}, {"LogSamplerEx","采样线程异常：{0}"}, {"Monitoring","监控中 · ACE 进程数 {0}"}, {"LogSessionStart","会话开始，检测到 ACE 进程数：{0}"}, {"LogBaseline","自适应基线建立，阈值更新：读 {0} MB/s"}, {"SustainedWrite","持续写入：{0:N1} MB/s 持续 {1:N1} 秒"}, {"SpikeWrite","突发写入：{0} 写 {1:N1} MB/s"}, {"BannerAlarm","⚠ 警告：ACE 磁盘活动异常 —— {0}"}, {"LogAlarm","报警：{0}"}, {"BannerAlarmCont","⚠ 警告仍在持续：{0}"}, {"StatusAlarm","⚠ 检测到异常磁盘活动"}, {"BannerTotal","⚠ 累计写入已达 {0:N2} GB（阈值 {1:N0} GB）"}, {"LogTotalAlarm","累计写入报警：{0} GB"}, {"LogSessionEnd","会话结束"}, {"ProcLine","{0,-22} PID {1,-6} 读 {2,6:N2} MB/s  写 {3,6:N2} MB/s  元数据 {4,6:N0}/s"}, {"ProcReady","ACE 进程已就绪，暂无磁盘活动"}, {"NoAce","未检测到 ACE 进程。启动游戏后会自动开始监控。"}, {"LogUiEx","UI 处理异常：{0}"}, {"LogUnhandledUi","未处理 UI 异常：{0}"}, {"LogUnhandled","未处理异常：{0}"}, {"Unknown","未知"}, {"DiagKernelFail","内核查询失败 0x{0}，已退回 WMI"}, {"DiagKernelOk","内核进程信息查询（结构体自检通过）"}, {"DiagLayoutFail","结构体自检失败，已退回 WMI 全表查询（较慢）"}, {"DiagWmiEx","WMI 查询异常（WmiPrvSE 未响应或无权限）"}, {"LegendRead","读取"}, {"LegendWrite","写入"}, {"JoinSep","；"} };
-            t["zh-TW"] = new Dictionary<string, string> { {"AppTitle","ACE 硬碟監控"}, {"Waiting","等待 ACE 程序…"}, {"DataSource","資料來源：{0}"}, {"Initializing","初始化中…"}, {"AutoStart","開機自動啟動"}, {"ReadSpeed","讀取速度"}, {"WriteSpeed","寫入速度"}, {"ReadIops","讀取 IOPS"}, {"PerSec","次/秒"}, {"MetaOps","中繼資料操作"}, {"ChartTitle","磁碟活動趨勢（最近 180 秒）"}, {"SessionInfo","工作階段資訊"}, {"ProcCount","程序數"}, {"SessionDuration","工作階段時長"}, {"TotalRead","累計讀取"}, {"TotalWrite","累計寫入"}, {"PeakRead","峰值讀取"}, {"PeakWrite","峰值寫入"}, {"AlarmCount","警報次數"}, {"ThresholdTitle","目前閾值"}, {"ProcDetailTitle","ACE 程序明細"}, {"TrayShow","顯示主視窗"}, {"TrayExit","結束監控"}, {"ThresholdText","寫入警報：寫 ≥ {0:N1} MB/s 持續 {1} 秒\n突發寫入警報：單一程序寫 ≥ {2:N1} MB/s\n累計寫入警報：單次工作階段 ≥ {3:N0} GB\n（讀取、掃描、中繼資料不警報）"}, {"DurHMS","{0}時{1:00}分{2:00}秒"}, {"DurMS","{0}分{1:00}秒"}, {"DurS","{0:N0}秒"}, {"LogAutoStartOn","已啟用開機自動啟動：{0}"}, {"LogAutoStartOff","已關閉開機自動啟動"}, {"LogAutoStartFail","自動啟動操作失敗：{0}"}, {"LogSamplerEx","取樣執行緒異常：{0}"}, {"Monitoring","監控中 · ACE 程序數 {0}"}, {"LogSessionStart","工作階段開始，偵測到 ACE 程序數：{0}"}, {"LogBaseline","自適應基線建立，閾值更新：讀 {0} MB/s"}, {"SustainedWrite","持續寫入：{0:N1} MB/s 持續 {1:N1} 秒"}, {"SpikeWrite","突發寫入：{0} 寫 {1:N1} MB/s"}, {"BannerAlarm","⚠ 警告：ACE 磁碟活動異常 —— {0}"}, {"LogAlarm","警報：{0}"}, {"BannerAlarmCont","⚠ 警告仍在持續：{0}"}, {"StatusAlarm","⚠ 偵測到異常磁碟活動"}, {"BannerTotal","⚠ 累計寫入已達 {0:N2} GB（閾值 {1:N0} GB）"}, {"LogTotalAlarm","累計寫入警報：{0} GB"}, {"LogSessionEnd","工作階段結束"}, {"ProcLine","{0,-22} PID {1,-6} 讀 {2,6:N2} MB/s  寫 {3,6:N2} MB/s  中繼資料 {4,6:N0}/s"}, {"ProcReady","ACE 程序已就緒，暫無磁碟活動"}, {"NoAce","未偵測到 ACE 程序。啟動遊戲後會自動開始監控。"}, {"LogUiEx","UI 處理異常：{0}"}, {"LogUnhandledUi","未處理 UI 異常：{0}"}, {"LogUnhandled","未處理異常：{0}"}, {"Unknown","未知"}, {"DiagKernelFail","核心查詢失敗 0x{0}，已退回 WMI"}, {"DiagKernelOk","核心程序資訊查詢（結構自檢通過）"}, {"DiagLayoutFail","結構自檢失敗，已退回 WMI 全表查詢（較慢）"}, {"DiagWmiEx","WMI 查詢異常（WmiPrvSE 未回應或無權限）"}, {"LegendRead","讀取"}, {"LegendWrite","寫入"}, {"JoinSep","；"} };
-            t["en"] = new Dictionary<string, string> { {"AppTitle","ACE Disk Monitor"}, {"Waiting","Waiting for ACE processes…"}, {"DataSource","Data source: {0}"}, {"Initializing","Initializing…"}, {"AutoStart","Start at boot"}, {"ReadSpeed","Read speed"}, {"WriteSpeed","Write speed"}, {"ReadIops","Read IOPS"}, {"PerSec","/s"}, {"MetaOps","Metadata ops"}, {"ChartTitle","Disk activity trend (last 180 s)"}, {"SessionInfo","Session info"}, {"ProcCount","Processes"}, {"SessionDuration","Session duration"}, {"TotalRead","Total read"}, {"TotalWrite","Total written"}, {"PeakRead","Peak read"}, {"PeakWrite","Peak write"}, {"AlarmCount","Alarms"}, {"ThresholdTitle","Current thresholds"}, {"ProcDetailTitle","ACE process details"}, {"TrayShow","Show main window"}, {"TrayExit","Exit monitor"}, {"ThresholdText","Write alarm: write ≥ {0:N1} MB/s for {1} s\nSpike write alarm: single process ≥ {2:N1} MB/s\nTotal write alarm: per session ≥ {3:N0} GB\n(reads, scans, metadata do not alarm)"}, {"DurHMS","{0}h {1:00}m {2:00}s"}, {"DurMS","{0}m {1:00}s"}, {"DurS","{0:N0}s"}, {"LogAutoStartOn","Auto-start enabled: {0}"}, {"LogAutoStartOff","Auto-start disabled"}, {"LogAutoStartFail","Auto-start operation failed: {0}"}, {"LogSamplerEx","Sampler thread exception: {0}"}, {"Monitoring","Monitoring · ACE processes: {0}"}, {"LogSessionStart","Session started, ACE processes detected: {0}"}, {"LogBaseline","Adaptive baseline established, thresholds updated: read {0} MB/s"}, {"SustainedWrite","Sustained write: {0:N1} MB/s for {1:N1} s"}, {"SpikeWrite","Spike write: {0} wrote {1:N1} MB/s"}, {"BannerAlarm","⚠ Warning: abnormal ACE disk activity —— {0}"}, {"LogAlarm","Alarm: {0}"}, {"BannerAlarmCont","⚠ Warning still ongoing: {0}"}, {"StatusAlarm","⚠ Abnormal disk activity detected"}, {"BannerTotal","⚠ Total written reached {0:N2} GB (threshold {1:N0} GB)"}, {"LogTotalAlarm","Total write alarm: {0} GB"}, {"LogSessionEnd","Session ended"}, {"ProcLine","{0,-22} PID {1,-6} R {2,6:N2} MB/s  W {3,6:N2} MB/s  Meta {4,6:N0}/s"}, {"ProcReady","ACE processes ready, no disk activity yet"}, {"NoAce","No ACE process detected. Monitoring starts automatically when the game launches."}, {"LogUiEx","UI processing exception: {0}"}, {"LogUnhandledUi","Unhandled UI exception: {0}"}, {"LogUnhandled","Unhandled exception: {0}"}, {"Unknown","unknown"}, {"DiagKernelFail","Kernel query failed 0x{0}, fell back to WMI"}, {"DiagKernelOk","Kernel process info query (layout self-check passed)"}, {"DiagLayoutFail","Layout self-check failed, fell back to full WMI query (slower)"}, {"DiagWmiEx","WMI query error (WmiPrvSE not responding or no permission)"}, {"LegendRead","Read"}, {"LegendWrite","Write"}, {"JoinSep","; "} };
-            t["ja"] = new Dictionary<string, string> { {"AppTitle","ACE ディスクモニター"}, {"Waiting","ACE プロセス待機中…"}, {"DataSource","データソース：{0}"}, {"Initializing","初期化中…"}, {"AutoStart","起動時に自動開始"}, {"ReadSpeed","読み取り速度"}, {"WriteSpeed","書き込み速度"}, {"ReadIops","読み取り IOPS"}, {"PerSec","回/秒"}, {"MetaOps","メタデータ操作"}, {"ChartTitle","ディスク活動の推移（直近180秒）"}, {"SessionInfo","セッション情報"}, {"ProcCount","プロセス数"}, {"SessionDuration","セッション時間"}, {"TotalRead","累計読み取り"}, {"TotalWrite","累計書き込み"}, {"PeakRead","ピーク読み取り"}, {"PeakWrite","ピーク書き込み"}, {"AlarmCount","アラーム回数"}, {"ThresholdTitle","現在のしきい値"}, {"ProcDetailTitle","ACE プロセス詳細"}, {"TrayShow","メインウィンドウを表示"}, {"TrayExit","監視を終了"}, {"ThresholdText","書き込みアラーム：書 ≥ {0:N1} MB/s が {1} 秒継続\n急増書き込みアラーム：単一プロセス ≥ {2:N1} MB/s\n累計書き込みアラーム：1セッション ≥ {3:N0} GB\n（読み取り・スキャン・メタデータは対象外）"}, {"DurHMS","{0}時間{1:00}分{2:00}秒"}, {"DurMS","{0}分{1:00}秒"}, {"DurS","{0:N0}秒"}, {"LogAutoStartOn","自動開始を有効化：{0}"}, {"LogAutoStartOff","自動開始を無効化"}, {"LogAutoStartFail","自動開始の操作に失敗：{0}"}, {"LogSamplerEx","サンプリングスレッド例外：{0}"}, {"Monitoring","監視中 · ACE プロセス数 {0}"}, {"LogSessionStart","セッション開始、ACE プロセス検出：{0}"}, {"LogBaseline","適応ベースライン確立、しきい値更新：読 {0} MB/s"}, {"SustainedWrite","継続書き込み：{0:N1} MB/s が {1:N1} 秒"}, {"SpikeWrite","急増書き込み：{0} が {1:N1} MB/s"}, {"BannerAlarm","⚠ 警告：ACE ディスク活動異常 —— {0}"}, {"LogAlarm","アラーム：{0}"}, {"BannerAlarmCont","⚠ 警告継続中：{0}"}, {"StatusAlarm","⚠ 異常なディスク活動を検出"}, {"BannerTotal","⚠ 累計書き込み {0:N2} GB 到達（しきい値 {1:N0} GB）"}, {"LogTotalAlarm","累計書き込みアラーム：{0} GB"}, {"LogSessionEnd","セッション終了"}, {"ProcLine","{0,-22} PID {1,-6} 読 {2,6:N2} MB/s  書 {3,6:N2} MB/s  メタ {4,6:N0}/s"}, {"ProcReady","ACE プロセス準備完了、ディスク活動なし"}, {"NoAce","ACE プロセス未検出。ゲーム起動後に自動で監視開始。"}, {"LogUiEx","UI 処理例外：{0}"}, {"LogUnhandledUi","未処理 UI 例外：{0}"}, {"LogUnhandled","未処理例外：{0}"}, {"Unknown","不明"}, {"DiagKernelFail","カーネル照会失敗 0x{0}、WMI にフォールバック"}, {"DiagKernelOk","カーネルプロセス情報照会（レイアウト自己診断合格）"}, {"DiagLayoutFail","レイアウト自己診断失敗、WMI 全件照会にフォールバック（低速）"}, {"DiagWmiEx","WMI 照会エラー（WmiPrvSE 無応答または権限なし）"}, {"LegendRead","読み取り"}, {"LegendWrite","書き込み"}, {"JoinSep","；"} };
-            t["ko"] = new Dictionary<string, string> { {"AppTitle","ACE 디스크 모니터"}, {"Waiting","ACE 프로세스 대기 중…"}, {"DataSource","데이터 소스: {0}"}, {"Initializing","초기화 중…"}, {"AutoStart","부팅 시 자동 시작"}, {"ReadSpeed","읽기 속도"}, {"WriteSpeed","쓰기 속도"}, {"ReadIops","읽기 IOPS"}, {"PerSec","회/초"}, {"MetaOps","메타데이터 작업"}, {"ChartTitle","디스크 활동 추세(최근 180초)"}, {"SessionInfo","세션 정보"}, {"ProcCount","프로세스 수"}, {"SessionDuration","세션 시간"}, {"TotalRead","누적 읽기"}, {"TotalWrite","누적 쓰기"}, {"PeakRead","최대 읽기"}, {"PeakWrite","최대 쓰기"}, {"AlarmCount","알람 횟수"}, {"ThresholdTitle","현재 임계값"}, {"ProcDetailTitle","ACE 프로세스 세부 정보"}, {"TrayShow","메인 창 표시"}, {"TrayExit","모니터 종료"}, {"ThresholdText","쓰기 알람: 쓰기 ≥ {0:N1} MB/s, {1}초 지속\n급증 쓰기 알람: 단일 프로세스 ≥ {2:N1} MB/s\n누적 쓰기 알람: 세션당 ≥ {3:N0} GB\n(읽기·스캔·메타데이터는 알람 없음)"}, {"DurHMS","{0}시간 {1:00}분 {2:00}초"}, {"DurMS","{0}분 {1:00}초"}, {"DurS","{0:N0}초"}, {"LogAutoStartOn","자동 시작 활성화: {0}"}, {"LogAutoStartOff","자동 시작 비활성화"}, {"LogAutoStartFail","자동 시작 작업 실패: {0}"}, {"LogSamplerEx","샘플링 스레드 예외: {0}"}, {"Monitoring","모니터링 중 · ACE 프로세스 {0}개"}, {"LogSessionStart","세션 시작, ACE 프로세스 감지: {0}"}, {"LogBaseline","적응형 기준선 설정, 임계값 업데이트: 읽기 {0} MB/s"}, {"SustainedWrite","지속 쓰기: {0:N1} MB/s, {1:N1}초 지속"}, {"SpikeWrite","급증 쓰기: {0} 쓰기 {1:N1} MB/s"}, {"BannerAlarm","⚠ 경고: ACE 디스크 활동 이상 —— {0}"}, {"LogAlarm","알람: {0}"}, {"BannerAlarmCont","⚠ 경고 지속 중: {0}"}, {"StatusAlarm","⚠ 비정상 디스크 활동 감지"}, {"BannerTotal","⚠ 누적 쓰기 {0:N2} GB 도달(임계값 {1:N0} GB)"}, {"LogTotalAlarm","누적 쓰기 알람: {0} GB"}, {"LogSessionEnd","세션 종료"}, {"ProcLine","{0,-22} PID {1,-6} 읽기 {2,6:N2} MB/s  쓰기 {3,6:N2} MB/s  메타 {4,6:N0}/s"}, {"ProcReady","ACE 프로세스 준비 완료, 디스크 활동 없음"}, {"NoAce","ACE 프로세스 미감지. 게임 실행 후 자동으로 모니터링 시작."}, {"LogUiEx","UI 처리 예외: {0}"}, {"LogUnhandledUi","처리되지 않은 UI 예외: {0}"}, {"LogUnhandled","처리되지 않은 예외: {0}"}, {"Unknown","알 수 없음"}, {"DiagKernelFail","커널 쿼리 실패 0x{0}, WMI로 대체"}, {"DiagKernelOk","커널 프로세스 정보 쿼리(레이아웃 자체 검사 통과)"}, {"DiagLayoutFail","레이아웃 자체 검사 실패, WMI 전체 쿼리로 대체(느림)"}, {"DiagWmiEx","WMI 쿼리 오류(WmiPrvSE 응답 없음 또는 권한 없음)"}, {"LegendRead","읽기"}, {"LegendWrite","쓰기"}, {"JoinSep","; "} };
-            t["de"] = new Dictionary<string, string> { {"AppTitle","ACE Festplatten-Monitor"}, {"Waiting","Warte auf ACE-Prozesse…"}, {"DataSource","Datenquelle: {0}"}, {"Initializing","Initialisierung…"}, {"AutoStart","Beim Start ausführen"}, {"ReadSpeed","Lesegeschwindigkeit"}, {"WriteSpeed","Schreibgeschwindigkeit"}, {"ReadIops","Lese-IOPS"}, {"PerSec","/s"}, {"MetaOps","Metadaten-Ops"}, {"ChartTitle","Festplattenaktivität (letzte 180 s)"}, {"SessionInfo","Sitzungsinfo"}, {"ProcCount","Prozesse"}, {"SessionDuration","Sitzungsdauer"}, {"TotalRead","Gesamt gelesen"}, {"TotalWrite","Gesamt geschrieben"}, {"PeakRead","Spitze Lesen"}, {"PeakWrite","Spitze Schreiben"}, {"AlarmCount","Alarme"}, {"ThresholdTitle","Aktuelle Schwellen"}, {"ProcDetailTitle","ACE-Prozessdetails"}, {"TrayShow","Hauptfenster anzeigen"}, {"TrayExit","Monitor beenden"}, {"ThresholdText","Schreibalarm: Schreiben ≥ {0:N1} MB/s für {1} s\nSpitzen-Schreibalarm: Einzelprozess ≥ {2:N1} MB/s\nGesamt-Schreibalarm: pro Sitzung ≥ {3:N0} GB\n(Lesen, Scans, Metadaten lösen keinen Alarm aus)"}, {"DurHMS","{0} Std. {1:00} Min. {2:00} Sek."}, {"DurMS","{0} Min. {1:00} Sek."}, {"DurS","{0:N0} Sek."}, {"LogAutoStartOn","Autostart aktiviert: {0}"}, {"LogAutoStartOff","Autostart deaktiviert"}, {"LogAutoStartFail","Autostart-Vorgang fehlgeschlagen: {0}"}, {"LogSamplerEx","Ausnahme im Sampling-Thread: {0}"}, {"Monitoring","Überwachung · ACE-Prozesse: {0}"}, {"LogSessionStart","Sitzung gestartet, ACE-Prozesse erkannt: {0}"}, {"LogBaseline","Adaptive Basislinie erstellt, Schwellen aktualisiert: Lesen {0} MB/s"}, {"SustainedWrite","Anhaltendes Schreiben: {0:N1} MB/s für {1:N1} s"}, {"SpikeWrite","Schreibspitze: {0} schrieb {1:N1} MB/s"}, {"BannerAlarm","⚠ Warnung: abnormale ACE-Festplattenaktivität —— {0}"}, {"LogAlarm","Alarm: {0}"}, {"BannerAlarmCont","⚠ Warnung dauert an: {0}"}, {"StatusAlarm","⚠ Abnormale Festplattenaktivität erkannt"}, {"BannerTotal","⚠ Gesamt geschrieben {0:N2} GB erreicht (Schwelle {1:N0} GB)"}, {"LogTotalAlarm","Gesamt-Schreibalarm: {0} GB"}, {"LogSessionEnd","Sitzung beendet"}, {"ProcLine","{0,-22} PID {1,-6} L {2,6:N2} MB/s  S {3,6:N2} MB/s  Meta {4,6:N0}/s"}, {"ProcReady","ACE-Prozesse bereit, noch keine Festplattenaktivität"}, {"NoAce","Kein ACE-Prozess erkannt. Überwachung startet automatisch beim Spielstart."}, {"LogUiEx","Ausnahme bei UI-Verarbeitung: {0}"}, {"LogUnhandledUi","Unbehandelte UI-Ausnahme: {0}"}, {"LogUnhandled","Unbehandelte Ausnahme: {0}"}, {"Unknown","unbekannt"}, {"DiagKernelFail","Kernel-Abfrage fehlgeschlagen 0x{0}, Rückfall auf WMI"}, {"DiagKernelOk","Kernel-Prozessinfo-Abfrage (Layout-Selbsttest bestanden)"}, {"DiagLayoutFail","Layout-Selbsttest fehlgeschlagen, Rückfall auf vollständige WMI-Abfrage (langsamer)"}, {"DiagWmiEx","WMI-Abfragefehler (WmiPrvSE antwortet nicht oder keine Berechtigung)"}, {"LegendRead","Lesen"}, {"LegendWrite","Schreiben"}, {"JoinSep","; "} };
-            t["fr"] = new Dictionary<string, string> { {"AppTitle","Moniteur disque ACE"}, {"Waiting","En attente des processus ACE…"}, {"DataSource","Source de données : {0}"}, {"Initializing","Initialisation…"}, {"AutoStart","Démarrer au boot"}, {"ReadSpeed","Vitesse de lecture"}, {"WriteSpeed","Vitesse d'écriture"}, {"ReadIops","IOPS lecture"}, {"PerSec","/s"}, {"MetaOps","Opérations métadonnées"}, {"ChartTitle","Activité disque (180 dernières s)"}, {"SessionInfo","Infos de session"}, {"ProcCount","Processus"}, {"SessionDuration","Durée de session"}, {"TotalRead","Total lu"}, {"TotalWrite","Total écrit"}, {"PeakRead","Pic lecture"}, {"PeakWrite","Pic écriture"}, {"AlarmCount","Alertes"}, {"ThresholdTitle","Seuils actuels"}, {"ProcDetailTitle","Détails des processus ACE"}, {"TrayShow","Afficher la fenêtre principale"}, {"TrayExit","Quitter le moniteur"}, {"ThresholdText","Alerte écriture : écriture ≥ {0:N1} Mo/s pendant {1} s\nAlerte pic d'écriture : un processus ≥ {2:N1} Mo/s\nAlerte écriture totale : par session ≥ {3:N0} Go\n(lecture, scan, métadonnées sans alerte)"}, {"DurHMS","{0} h {1:00} min {2:00} s"}, {"DurMS","{0} min {1:00} s"}, {"DurS","{0:N0} s"}, {"LogAutoStartOn","Démarrage auto activé : {0}"}, {"LogAutoStartOff","Démarrage auto désactivé"}, {"LogAutoStartFail","Échec de l'opération de démarrage auto : {0}"}, {"LogSamplerEx","Exception du thread d'échantillonnage : {0}"}, {"Monitoring","Surveillance · processus ACE : {0}"}, {"LogSessionStart","Session démarrée, processus ACE détectés : {0}"}, {"LogBaseline","Base adaptative établie, seuils mis à jour : lecture {0} Mo/s"}, {"SustainedWrite","Écriture soutenue : {0:N1} Mo/s pendant {1:N1} s"}, {"SpikeWrite","Pic d'écriture : {0} a écrit {1:N1} Mo/s"}, {"BannerAlarm","⚠ Avertissement : activité disque ACE anormale —— {0}"}, {"LogAlarm","Alerte : {0}"}, {"BannerAlarmCont","⚠ Avertissement toujours en cours : {0}"}, {"StatusAlarm","⚠ Activité disque anormale détectée"}, {"BannerTotal","⚠ Total écrit atteint {0:N2} Go (seuil {1:N0} Go)"}, {"LogTotalAlarm","Alerte écriture totale : {0} Go"}, {"LogSessionEnd","Session terminée"}, {"ProcLine","{0,-22} PID {1,-6} L {2,6:N2} Mo/s  É {3,6:N2} Mo/s  Méta {4,6:N0}/s"}, {"ProcReady","Processus ACE prêts, aucune activité disque"}, {"NoAce","Aucun processus ACE détecté. La surveillance démarre au lancement du jeu."}, {"LogUiEx","Exception de traitement UI : {0}"}, {"LogUnhandledUi","Exception UI non gérée : {0}"}, {"LogUnhandled","Exception non gérée : {0}"}, {"Unknown","inconnu"}, {"DiagKernelFail","Échec de requête noyau 0x{0}, repli sur WMI"}, {"DiagKernelOk","Requête d'infos processus noyau (auto-test de structure réussi)"}, {"DiagLayoutFail","Échec de l'auto-test de structure, repli sur requête WMI complète (plus lente)"}, {"DiagWmiEx","Erreur de requête WMI (WmiPrvSE ne répond pas ou pas d'autorisation)"}, {"LegendRead","Lecture"}, {"LegendWrite","Écriture"}, {"JoinSep"," ; "} };
-            t["es"] = new Dictionary<string, string> { {"AppTitle","Monitor de disco ACE"}, {"Waiting","Esperando procesos ACE…"}, {"DataSource","Fuente de datos: {0}"}, {"Initializing","Inicializando…"}, {"AutoStart","Iniciar al arrancar"}, {"ReadSpeed","Velocidad de lectura"}, {"WriteSpeed","Velocidad de escritura"}, {"ReadIops","IOPS de lectura"}, {"PerSec","/s"}, {"MetaOps","Ops de metadatos"}, {"ChartTitle","Actividad del disco (últimos 180 s)"}, {"SessionInfo","Info de sesión"}, {"ProcCount","Procesos"}, {"SessionDuration","Duración de sesión"}, {"TotalRead","Total leído"}, {"TotalWrite","Total escrito"}, {"PeakRead","Pico de lectura"}, {"PeakWrite","Pico de escritura"}, {"AlarmCount","Alarmas"}, {"ThresholdTitle","Umbrales actuales"}, {"ProcDetailTitle","Detalles de procesos ACE"}, {"TrayShow","Mostrar ventana principal"}, {"TrayExit","Salir del monitor"}, {"ThresholdText","Alarma de escritura: escritura ≥ {0:N1} MB/s durante {1} s\nAlarma de pico: un proceso ≥ {2:N1} MB/s\nAlarma de total: por sesión ≥ {3:N0} GB\n(lectura, escaneo y metadatos no alarman)"}, {"DurHMS","{0} h {1:00} min {2:00} s"}, {"DurMS","{0} min {1:00} s"}, {"DurS","{0:N0} s"}, {"LogAutoStartOn","Inicio automático activado: {0}"}, {"LogAutoStartOff","Inicio automático desactivado"}, {"LogAutoStartFail","Fallo en la operación de inicio automático: {0}"}, {"LogSamplerEx","Excepción del hilo de muestreo: {0}"}, {"Monitoring","Monitoreando · procesos ACE: {0}"}, {"LogSessionStart","Sesión iniciada, procesos ACE detectados: {0}"}, {"LogBaseline","Línea base adaptativa establecida, umbrales actualizados: lectura {0} MB/s"}, {"SustainedWrite","Escritura sostenida: {0:N1} MB/s durante {1:N1} s"}, {"SpikeWrite","Pico de escritura: {0} escribió {1:N1} MB/s"}, {"BannerAlarm","⚠ Advertencia: actividad de disco ACE anormal —— {0}"}, {"LogAlarm","Alarma: {0}"}, {"BannerAlarmCont","⚠ Advertencia aún en curso: {0}"}, {"StatusAlarm","⚠ Actividad de disco anormal detectada"}, {"BannerTotal","⚠ Total escrito alcanzó {0:N2} GB (umbral {1:N0} GB)"}, {"LogTotalAlarm","Alarma de escritura total: {0} GB"}, {"LogSessionEnd","Sesión finalizada"}, {"ProcLine","{0,-22} PID {1,-6} L {2,6:N2} MB/s  E {3,6:N2} MB/s  Meta {4,6:N0}/s"}, {"ProcReady","Procesos ACE listos, sin actividad de disco"}, {"NoAce","No se detectó proceso ACE. El monitoreo inicia al lanzar el juego."}, {"LogUiEx","Excepción de procesamiento UI: {0}"}, {"LogUnhandledUi","Excepción UI no controlada: {0}"}, {"LogUnhandled","Excepción no controlada: {0}"}, {"Unknown","desconocido"}, {"DiagKernelFail","Fallo de consulta del núcleo 0x{0}, se usó WMI"}, {"DiagKernelOk","Consulta de procesos del núcleo (autoprueba de estructura OK)"}, {"DiagLayoutFail","Autoprueba de estructura fallida, consulta WMI completa (más lenta)"}, {"DiagWmiEx","Error de consulta WMI (WmiPrvSE no responde o sin permiso)"}, {"LegendRead","Lectura"}, {"LegendWrite","Escritura"}, {"JoinSep","; "} };
-            t["pt"] = new Dictionary<string, string> { {"AppTitle","Monitor de disco ACE"}, {"Waiting","Aguardando processos ACE…"}, {"DataSource","Fonte de dados: {0}"}, {"Initializing","Inicializando…"}, {"AutoStart","Iniciar na inicialização"}, {"ReadSpeed","Velocidade de leitura"}, {"WriteSpeed","Velocidade de escrita"}, {"ReadIops","IOPS de leitura"}, {"PerSec","/s"}, {"MetaOps","Ops de metadados"}, {"ChartTitle","Atividade do disco (últimos 180 s)"}, {"SessionInfo","Info da sessão"}, {"ProcCount","Processos"}, {"SessionDuration","Duração da sessão"}, {"TotalRead","Total lido"}, {"TotalWrite","Total escrito"}, {"PeakRead","Pico de leitura"}, {"PeakWrite","Pico de escrita"}, {"AlarmCount","Alarmes"}, {"ThresholdTitle","Limites atuais"}, {"ProcDetailTitle","Detalhes dos processos ACE"}, {"TrayShow","Mostrar janela principal"}, {"TrayExit","Sair do monitor"}, {"ThresholdText","Alarme de escrita: escrita ≥ {0:N1} MB/s por {1} s\nAlarme de pico: um processo ≥ {2:N1} MB/s\nAlarme de total: por sessão ≥ {3:N0} GB\n(leitura, varredura e metadados não alarmam)"}, {"DurHMS","{0} h {1:00} min {2:00} s"}, {"DurMS","{0} min {1:00} s"}, {"DurS","{0:N0} s"}, {"LogAutoStartOn","Inicialização automática ativada: {0}"}, {"LogAutoStartOff","Inicialização automática desativada"}, {"LogAutoStartFail","Falha na operação de inicialização automática: {0}"}, {"LogSamplerEx","Exceção da thread de amostragem: {0}"}, {"Monitoring","Monitorando · processos ACE: {0}"}, {"LogSessionStart","Sessão iniciada, processos ACE detectados: {0}"}, {"LogBaseline","Linha de base adaptativa estabelecida, limites atualizados: leitura {0} MB/s"}, {"SustainedWrite","Escrita sustentada: {0:N1} MB/s por {1:N1} s"}, {"SpikeWrite","Pico de escrita: {0} escreveu {1:N1} MB/s"}, {"BannerAlarm","⚠ Aviso: atividade de disco ACE anormal —— {0}"}, {"LogAlarm","Alarme: {0}"}, {"BannerAlarmCont","⚠ Aviso ainda em curso: {0}"}, {"StatusAlarm","⚠ Atividade de disco anormal detectada"}, {"BannerTotal","⚠ Total escrito atingiu {0:N2} GB (limite {1:N0} GB)"}, {"LogTotalAlarm","Alarme de escrita total: {0} GB"}, {"LogSessionEnd","Sessão encerrada"}, {"ProcLine","{0,-22} PID {1,-6} L {2,6:N2} MB/s  E {3,6:N2} MB/s  Meta {4,6:N0}/s"}, {"ProcReady","Processos ACE prontos, sem atividade de disco"}, {"NoAce","Nenhum processo ACE detectado. O monitoramento inicia ao abrir o jogo."}, {"LogUiEx","Exceção de processamento da UI: {0}"}, {"LogUnhandledUi","Exceção de UI não tratada: {0}"}, {"LogUnhandled","Exceção não tratada: {0}"}, {"Unknown","desconhecido"}, {"DiagKernelFail","Falha na consulta do kernel 0x{0}, usando WMI"}, {"DiagKernelOk","Consulta de processos do kernel (autoteste de estrutura OK)"}, {"DiagLayoutFail","Autoteste de estrutura falhou, consulta WMI completa (mais lenta)"}, {"DiagWmiEx","Erro de consulta WMI (WmiPrvSE não responde ou sem permissão)"}, {"LegendRead","Leitura"}, {"LegendWrite","Escrita"}, {"JoinSep","; "} };
-            t["ru"] = new Dictionary<string, string> { {"AppTitle","Монитор диска ACE"}, {"Waiting","Ожидание процессов ACE…"}, {"DataSource","Источник данных: {0}"}, {"Initializing","Инициализация…"}, {"AutoStart","Запуск при загрузке"}, {"ReadSpeed","Скорость чтения"}, {"WriteSpeed","Скорость записи"}, {"ReadIops","IOPS чтения"}, {"PerSec","/с"}, {"MetaOps","Операции метаданных"}, {"ChartTitle","Активность диска (последние 180 с)"}, {"SessionInfo","Информация о сессии"}, {"ProcCount","Процессы"}, {"SessionDuration","Длительность сессии"}, {"TotalRead","Всего прочитано"}, {"TotalWrite","Всего записано"}, {"PeakRead","Пик чтения"}, {"PeakWrite","Пик записи"}, {"AlarmCount","Тревоги"}, {"ThresholdTitle","Текущие пороги"}, {"ProcDetailTitle","Детали процессов ACE"}, {"TrayShow","Показать главное окно"}, {"TrayExit","Выйти из монитора"}, {"ThresholdText","Тревога записи: запись ≥ {0:N1} МБ/с в течение {1} с\nТревога всплеска: один процесс ≥ {2:N1} МБ/с\nТревога суммарной записи: за сессию ≥ {3:N0} ГБ\n(чтение, сканирование, метаданные без тревоги)"}, {"DurHMS","{0} ч {1:00} мин {2:00} с"}, {"DurMS","{0} мин {1:00} с"}, {"DurS","{0:N0} с"}, {"LogAutoStartOn","Автозапуск включён: {0}"}, {"LogAutoStartOff","Автозапуск отключён"}, {"LogAutoStartFail","Ошибка операции автозапуска: {0}"}, {"LogSamplerEx","Исключение потока выборки: {0}"}, {"Monitoring","Мониторинг · процессов ACE: {0}"}, {"LogSessionStart","Сессия начата, обнаружено процессов ACE: {0}"}, {"LogBaseline","Адаптивная база установлена, пороги обновлены: чтение {0} МБ/с"}, {"SustainedWrite","Устойчивая запись: {0:N1} МБ/с в течение {1:N1} с"}, {"SpikeWrite","Всплеск записи: {0} записал {1:N1} МБ/с"}, {"BannerAlarm","⚠ Предупреждение: аномальная активность диска ACE —— {0}"}, {"LogAlarm","Тревога: {0}"}, {"BannerAlarmCont","⚠ Предупреждение продолжается: {0}"}, {"StatusAlarm","⚠ Обнаружена аномальная активность диска"}, {"BannerTotal","⚠ Суммарная запись достигла {0:N2} ГБ (порог {1:N0} ГБ)"}, {"LogTotalAlarm","Тревога суммарной записи: {0} ГБ"}, {"LogSessionEnd","Сессия завершена"}, {"ProcLine","{0,-22} PID {1,-6} Ч {2,6:N2} МБ/с  З {3,6:N2} МБ/с  Мета {4,6:N0}/с"}, {"ProcReady","Процессы ACE готовы, активности диска нет"}, {"NoAce","Процесс ACE не обнаружен. Мониторинг начнётся при запуске игры."}, {"LogUiEx","Исключение обработки UI: {0}"}, {"LogUnhandledUi","Необработанное исключение UI: {0}"}, {"LogUnhandled","Необработанное исключение: {0}"}, {"Unknown","неизвестно"}, {"DiagKernelFail","Ошибка запроса ядра 0x{0}, переход на WMI"}, {"DiagKernelOk","Запрос процессов ядра (самопроверка структуры пройдена)"}, {"DiagLayoutFail","Самопроверка структуры не пройдена, полный запрос WMI (медленнее)"}, {"DiagWmiEx","Ошибка запроса WMI (WmiPrvSE не отвечает или нет прав)"}, {"LegendRead","Чтение"}, {"LegendWrite","Запись"}, {"JoinSep","; "} };
+            t["zh-CN"] = new Dictionary<string, string> { {"AppTitle","ACE 硬盘监控"}, {"Waiting","等待 ACE 进程…"}, {"DataSource","数据来源：{0}"}, {"Initializing","初始化中…"}, {"AutoStart","开机自启动"}, {"ReadSpeed","读取速度"}, {"WriteSpeed","写入速度"}, {"ReadIops","读取 IOPS"}, {"PerSec","次/秒"}, {"MetaOps","元数据操作"}, {"ChartTitle","磁盘活动趋势（最近 180 秒）"}, {"SessionInfo","会话信息"}, {"ProcCount","进程数"}, {"SessionDuration","会话时长"}, {"TotalRead","累计读取"}, {"TotalWrite","累计写入"}, {"PeakRead","峰值读取"}, {"PeakWrite","峰值写入"}, {"AlarmCount","报警次数"}, {"ThresholdTitle","当前阈值"}, {"ProcDetailTitle","ACE 进程明细"}, {"TrayShow","显示主窗口"}, {"TrayExit","退出监控"}, {"ThresholdText","写入报警：写 ≥ {0:N1} MB/s 持续 {1} 秒\n突发写入报警：单进程写 ≥ {2:N1} MB/s\n累计写入报警：单次会话 ≥ {3:N0} GB\n（读取、扫描、元数据不报警）"}, {"DurHMS","{0}时{1:00}分{2:00}秒"}, {"DurMS","{0}分{1:00}秒"}, {"DurS","{0:N0}秒"}, {"LogAutoStartOn","已启用开机自启动：{0}"}, {"LogAutoStartOff","已关闭开机自启动"}, {"LogAutoStartFail","自启动操作失败：{0}"}, {"LogSamplerEx","采样线程异常：{0}"}, {"Monitoring","监控中 · ACE 进程数 {0}"}, {"LogSessionStart","会话开始，检测到 ACE 进程数：{0}"}, {"LogBaseline","自适应基线建立，阈值更新：持续写入 {0:N1} MB/s，突发写入 {1:N1} MB/s，累计写入 {2:N0} GB"}, {"SustainedWrite","持续写入：{0:N1} MB/s 持续 {1:N1} 秒"}, {"SpikeWrite","突发写入：{0} 写 {1:N1} MB/s"}, {"BannerAlarm","⚠ 警告：ACE 磁盘活动异常 —— {0}"}, {"LogAlarm","报警：{0}"}, {"BannerAlarmCont","⚠ 警告仍在持续：{0}"}, {"StatusAlarm","⚠ 检测到异常磁盘活动"}, {"BannerTotal","⚠ 累计写入已达 {0:N2} GB（阈值 {1:N0} GB）"}, {"LogTotalAlarm","累计写入报警：{0} GB"}, {"LogSessionEnd","会话结束"}, {"ProcLine","{0} PID {1,-6} 读 {2,6:N2} MB/s  写 {3,6:N2} MB/s  元数据 {4,6:N0}/s"}, {"ProcReady","ACE 进程已就绪，暂无磁盘活动"}, {"NoAce","未检测到 ACE 进程。启动游戏后会自动开始监控。"}, {"LogUiEx","UI 处理异常：{0}"}, {"LogUnhandledUi","未处理 UI 异常：{0}"}, {"LogUnhandled","未处理异常：{0}"}, {"Unknown","未知"}, {"DiagKernelFail","内核查询失败 0x{0}，已退回 WMI"}, {"DiagKernelOk","内核进程信息查询（结构体自检通过）"}, {"DiagLayoutFail","结构体自检失败，已退回 WMI 全表查询（较慢）"}, {"DiagWmiEx","WMI 查询异常（WmiPrvSE 未响应或无权限）"}, {"LegendRead","读取"}, {"LegendWrite","写入"}, {"TrayMute1h","静音 1 小时"}, {"TrayUnmute","恢复声音"}, {"LogMuteOn","已静音 1 小时（至 {0}）"}, {"LogMuteOff","已恢复声音"}, {"JoinSep","；"} };
+            t["zh-TW"] = new Dictionary<string, string> { {"AppTitle","ACE 硬碟監控"}, {"Waiting","等待 ACE 程序…"}, {"DataSource","資料來源：{0}"}, {"Initializing","初始化中…"}, {"AutoStart","開機自動啟動"}, {"ReadSpeed","讀取速度"}, {"WriteSpeed","寫入速度"}, {"ReadIops","讀取 IOPS"}, {"PerSec","次/秒"}, {"MetaOps","中繼資料操作"}, {"ChartTitle","磁碟活動趨勢（最近 180 秒）"}, {"SessionInfo","工作階段資訊"}, {"ProcCount","程序數"}, {"SessionDuration","工作階段時長"}, {"TotalRead","累計讀取"}, {"TotalWrite","累計寫入"}, {"PeakRead","峰值讀取"}, {"PeakWrite","峰值寫入"}, {"AlarmCount","警報次數"}, {"ThresholdTitle","目前閾值"}, {"ProcDetailTitle","ACE 程序明細"}, {"TrayShow","顯示主視窗"}, {"TrayExit","結束監控"}, {"ThresholdText","寫入警報：寫 ≥ {0:N1} MB/s 持續 {1} 秒\n突發寫入警報：單一程序寫 ≥ {2:N1} MB/s\n累計寫入警報：單次工作階段 ≥ {3:N0} GB\n（讀取、掃描、中繼資料不警報）"}, {"DurHMS","{0}時{1:00}分{2:00}秒"}, {"DurMS","{0}分{1:00}秒"}, {"DurS","{0:N0}秒"}, {"LogAutoStartOn","已啟用開機自動啟動：{0}"}, {"LogAutoStartOff","已關閉開機自動啟動"}, {"LogAutoStartFail","自動啟動操作失敗：{0}"}, {"LogSamplerEx","取樣執行緒異常：{0}"}, {"Monitoring","監控中 · ACE 程序數 {0}"}, {"LogSessionStart","工作階段開始，偵測到 ACE 程序數：{0}"}, {"LogBaseline","自適應基線建立，閾值更新：持續寫入 {0:N1} MB/s，突發寫入 {1:N1} MB/s，累計寫入 {2:N0} GB"}, {"SustainedWrite","持續寫入：{0:N1} MB/s 持續 {1:N1} 秒"}, {"SpikeWrite","突發寫入：{0} 寫 {1:N1} MB/s"}, {"BannerAlarm","⚠ 警告：ACE 磁碟活動異常 —— {0}"}, {"LogAlarm","警報：{0}"}, {"BannerAlarmCont","⚠ 警告仍在持續：{0}"}, {"StatusAlarm","⚠ 偵測到異常磁碟活動"}, {"BannerTotal","⚠ 累計寫入已達 {0:N2} GB（閾值 {1:N0} GB）"}, {"LogTotalAlarm","累計寫入警報：{0} GB"}, {"LogSessionEnd","工作階段結束"}, {"ProcLine","{0} PID {1,-6} 讀 {2,6:N2} MB/s  寫 {3,6:N2} MB/s  中繼資料 {4,6:N0}/s"}, {"ProcReady","ACE 程序已就緒，暫無磁碟活動"}, {"NoAce","未偵測到 ACE 程序。啟動遊戲後會自動開始監控。"}, {"LogUiEx","UI 處理異常：{0}"}, {"LogUnhandledUi","未處理 UI 異常：{0}"}, {"LogUnhandled","未處理異常：{0}"}, {"Unknown","未知"}, {"DiagKernelFail","核心查詢失敗 0x{0}，已退回 WMI"}, {"DiagKernelOk","核心程序資訊查詢（結構自檢通過）"}, {"DiagLayoutFail","結構自檢失敗，已退回 WMI 全表查詢（較慢）"}, {"DiagWmiEx","WMI 查詢異常（WmiPrvSE 未回應或無權限）"}, {"LegendRead","讀取"}, {"LegendWrite","寫入"}, {"TrayMute1h","靜音 1 小時"}, {"TrayUnmute","恢復聲音"}, {"LogMuteOn","已靜音 1 小時（至 {0}）"}, {"LogMuteOff","已恢復聲音"}, {"JoinSep","；"} };
+            t["en"] = new Dictionary<string, string> { {"AppTitle","ACE Disk Monitor"}, {"Waiting","Waiting for ACE processes…"}, {"DataSource","Data source: {0}"}, {"Initializing","Initializing…"}, {"AutoStart","Start at boot"}, {"ReadSpeed","Read speed"}, {"WriteSpeed","Write speed"}, {"ReadIops","Read IOPS"}, {"PerSec","/s"}, {"MetaOps","Metadata ops"}, {"ChartTitle","Disk activity trend (last 180 s)"}, {"SessionInfo","Session info"}, {"ProcCount","Processes"}, {"SessionDuration","Session duration"}, {"TotalRead","Total read"}, {"TotalWrite","Total written"}, {"PeakRead","Peak read"}, {"PeakWrite","Peak write"}, {"AlarmCount","Alarms"}, {"ThresholdTitle","Current thresholds"}, {"ProcDetailTitle","ACE process details"}, {"TrayShow","Show main window"}, {"TrayExit","Exit monitor"}, {"ThresholdText","Write alarm: write ≥ {0:N1} MB/s for {1} s\nSpike write alarm: single process ≥ {2:N1} MB/s\nTotal write alarm: per session ≥ {3:N0} GB\n(reads, scans, metadata do not alarm)"}, {"DurHMS","{0}h {1:00}m {2:00}s"}, {"DurMS","{0}m {1:00}s"}, {"DurS","{0:N0}s"}, {"LogAutoStartOn","Auto-start enabled: {0}"}, {"LogAutoStartOff","Auto-start disabled"}, {"LogAutoStartFail","Auto-start operation failed: {0}"}, {"LogSamplerEx","Sampler thread exception: {0}"}, {"Monitoring","Monitoring · ACE processes: {0}"}, {"LogSessionStart","Session started, ACE processes detected: {0}"}, {"LogBaseline","Adaptive baseline established, thresholds updated: sustained write {0:N1} MB/s, spike write {1:N1} MB/s, total write {2:N0} GB"}, {"SustainedWrite","Sustained write: {0:N1} MB/s for {1:N1} s"}, {"SpikeWrite","Spike write: {0} wrote {1:N1} MB/s"}, {"BannerAlarm","⚠ Warning: abnormal ACE disk activity —— {0}"}, {"LogAlarm","Alarm: {0}"}, {"BannerAlarmCont","⚠ Warning still ongoing: {0}"}, {"StatusAlarm","⚠ Abnormal disk activity detected"}, {"BannerTotal","⚠ Total written reached {0:N2} GB (threshold {1:N0} GB)"}, {"LogTotalAlarm","Total write alarm: {0} GB"}, {"LogSessionEnd","Session ended"}, {"ProcLine","{0} PID {1,-6} R {2,6:N2} MB/s  W {3,6:N2} MB/s  Meta {4,6:N0}/s"}, {"ProcReady","ACE processes ready, no disk activity yet"}, {"NoAce","No ACE process detected. Monitoring starts automatically when the game launches."}, {"LogUiEx","UI processing exception: {0}"}, {"LogUnhandledUi","Unhandled UI exception: {0}"}, {"LogUnhandled","Unhandled exception: {0}"}, {"Unknown","unknown"}, {"DiagKernelFail","Kernel query failed 0x{0}, fell back to WMI"}, {"DiagKernelOk","Kernel process info query (layout self-check passed)"}, {"DiagLayoutFail","Layout self-check failed, fell back to full WMI query (slower)"}, {"DiagWmiEx","WMI query error (WmiPrvSE not responding or no permission)"}, {"LegendRead","Read"}, {"LegendWrite","Write"}, {"TrayMute1h","Mute for 1 hour"}, {"TrayUnmute","Unmute"}, {"LogMuteOn","Muted for 1 hour (until {0})"}, {"LogMuteOff","Sound restored"}, {"JoinSep","; "} };
+            t["ja"] = new Dictionary<string, string> { {"AppTitle","ACE ディスクモニター"}, {"Waiting","ACE プロセス待機中…"}, {"DataSource","データソース：{0}"}, {"Initializing","初期化中…"}, {"AutoStart","起動時に自動開始"}, {"ReadSpeed","読み取り速度"}, {"WriteSpeed","書き込み速度"}, {"ReadIops","読み取り IOPS"}, {"PerSec","回/秒"}, {"MetaOps","メタデータ操作"}, {"ChartTitle","ディスク活動の推移（直近180秒）"}, {"SessionInfo","セッション情報"}, {"ProcCount","プロセス数"}, {"SessionDuration","セッション時間"}, {"TotalRead","累計読み取り"}, {"TotalWrite","累計書き込み"}, {"PeakRead","ピーク読み取り"}, {"PeakWrite","ピーク書き込み"}, {"AlarmCount","アラーム回数"}, {"ThresholdTitle","現在のしきい値"}, {"ProcDetailTitle","ACE プロセス詳細"}, {"TrayShow","メインウィンドウを表示"}, {"TrayExit","監視を終了"}, {"ThresholdText","書き込みアラーム：書 ≥ {0:N1} MB/s が {1} 秒継続\n急増書き込みアラーム：単一プロセス ≥ {2:N1} MB/s\n累計書き込みアラーム：1セッション ≥ {3:N0} GB\n（読み取り・スキャン・メタデータは対象外）"}, {"DurHMS","{0}時間{1:00}分{2:00}秒"}, {"DurMS","{0}分{1:00}秒"}, {"DurS","{0:N0}秒"}, {"LogAutoStartOn","自動開始を有効化：{0}"}, {"LogAutoStartOff","自動開始を無効化"}, {"LogAutoStartFail","自動開始の操作に失敗：{0}"}, {"LogSamplerEx","サンプリングスレッド例外：{0}"}, {"Monitoring","監視中 · ACE プロセス数 {0}"}, {"LogSessionStart","セッション開始、ACE プロセス検出：{0}"}, {"LogBaseline","適応ベースライン確立、しきい値更新：継続書き込み {0:N1} MB/s、急増書き込み {1:N1} MB/s、累計書き込み {2:N0} GB"}, {"SustainedWrite","継続書き込み：{0:N1} MB/s が {1:N1} 秒"}, {"SpikeWrite","急増書き込み：{0} が {1:N1} MB/s"}, {"BannerAlarm","⚠ 警告：ACE ディスク活動異常 —— {0}"}, {"LogAlarm","アラーム：{0}"}, {"BannerAlarmCont","⚠ 警告継続中：{0}"}, {"StatusAlarm","⚠ 異常なディスク活動を検出"}, {"BannerTotal","⚠ 累計書き込み {0:N2} GB 到達（しきい値 {1:N0} GB）"}, {"LogTotalAlarm","累計書き込みアラーム：{0} GB"}, {"LogSessionEnd","セッション終了"}, {"ProcLine","{0} PID {1,-6} 読 {2,6:N2} MB/s  書 {3,6:N2} MB/s  メタ {4,6:N0}/s"}, {"ProcReady","ACE プロセス準備完了、ディスク活動なし"}, {"NoAce","ACE プロセス未検出。ゲーム起動後に自動で監視開始。"}, {"LogUiEx","UI 処理例外：{0}"}, {"LogUnhandledUi","未処理 UI 例外：{0}"}, {"LogUnhandled","未処理例外：{0}"}, {"Unknown","不明"}, {"DiagKernelFail","カーネル照会失敗 0x{0}、WMI にフォールバック"}, {"DiagKernelOk","カーネルプロセス情報照会（レイアウト自己診断合格）"}, {"DiagLayoutFail","レイアウト自己診断失敗、WMI 全件照会にフォールバック（低速）"}, {"DiagWmiEx","WMI 照会エラー（WmiPrvSE 無応答または権限なし）"}, {"LegendRead","読み取り"}, {"LegendWrite","書き込み"}, {"TrayMute1h","1時間ミュート"}, {"TrayUnmute","ミュート解除"}, {"LogMuteOn","1時間ミュート（{0} まで）"}, {"LogMuteOff","サウンドを復元"}, {"JoinSep","；"} };
+            t["ko"] = new Dictionary<string, string> { {"AppTitle","ACE 디스크 모니터"}, {"Waiting","ACE 프로세스 대기 중…"}, {"DataSource","데이터 소스: {0}"}, {"Initializing","초기화 중…"}, {"AutoStart","부팅 시 자동 시작"}, {"ReadSpeed","읽기 속도"}, {"WriteSpeed","쓰기 속도"}, {"ReadIops","읽기 IOPS"}, {"PerSec","회/초"}, {"MetaOps","메타데이터 작업"}, {"ChartTitle","디스크 활동 추세(최근 180초)"}, {"SessionInfo","세션 정보"}, {"ProcCount","프로세스 수"}, {"SessionDuration","세션 시간"}, {"TotalRead","누적 읽기"}, {"TotalWrite","누적 쓰기"}, {"PeakRead","최대 읽기"}, {"PeakWrite","최대 쓰기"}, {"AlarmCount","알람 횟수"}, {"ThresholdTitle","현재 임계값"}, {"ProcDetailTitle","ACE 프로세스 세부 정보"}, {"TrayShow","메인 창 표시"}, {"TrayExit","모니터 종료"}, {"ThresholdText","쓰기 알람: 쓰기 ≥ {0:N1} MB/s, {1}초 지속\n급증 쓰기 알람: 단일 프로세스 ≥ {2:N1} MB/s\n누적 쓰기 알람: 세션당 ≥ {3:N0} GB\n(읽기·스캔·메타데이터는 알람 없음)"}, {"DurHMS","{0}시간 {1:00}분 {2:00}초"}, {"DurMS","{0}분 {1:00}초"}, {"DurS","{0:N0}초"}, {"LogAutoStartOn","자동 시작 활성화: {0}"}, {"LogAutoStartOff","자동 시작 비활성화"}, {"LogAutoStartFail","자동 시작 작업 실패: {0}"}, {"LogSamplerEx","샘플링 스레드 예외: {0}"}, {"Monitoring","모니터링 중 · ACE 프로세스 {0}개"}, {"LogSessionStart","세션 시작, ACE 프로세스 감지: {0}"}, {"LogBaseline","적응형 기준선 설정, 임계값 업데이트: 지속 쓰기 {0:N1} MB/s, 급증 쓰기 {1:N1} MB/s, 누적 쓰기 {2:N0} GB"}, {"SustainedWrite","지속 쓰기: {0:N1} MB/s, {1:N1}초 지속"}, {"SpikeWrite","급증 쓰기: {0} 쓰기 {1:N1} MB/s"}, {"BannerAlarm","⚠ 경고: ACE 디스크 활동 이상 —— {0}"}, {"LogAlarm","알람: {0}"}, {"BannerAlarmCont","⚠ 경고 지속 중: {0}"}, {"StatusAlarm","⚠ 비정상 디스크 활동 감지"}, {"BannerTotal","⚠ 누적 쓰기 {0:N2} GB 도달(임계값 {1:N0} GB)"}, {"LogTotalAlarm","누적 쓰기 알람: {0} GB"}, {"LogSessionEnd","세션 종료"}, {"ProcLine","{0} PID {1,-6} 읽기 {2,6:N2} MB/s  쓰기 {3,6:N2} MB/s  메타 {4,6:N0}/s"}, {"ProcReady","ACE 프로세스 준비 완료, 디스크 활동 없음"}, {"NoAce","ACE 프로세스 미감지. 게임 실행 후 자동으로 모니터링 시작."}, {"LogUiEx","UI 처리 예외: {0}"}, {"LogUnhandledUi","처리되지 않은 UI 예외: {0}"}, {"LogUnhandled","처리되지 않은 예외: {0}"}, {"Unknown","알 수 없음"}, {"DiagKernelFail","커널 쿼리 실패 0x{0}, WMI로 대체"}, {"DiagKernelOk","커널 프로세스 정보 쿼리(레이아웃 자체 검사 통과)"}, {"DiagLayoutFail","레이아웃 자체 검사 실패, WMI 전체 쿼리로 대체(느림)"}, {"DiagWmiEx","WMI 쿼리 오류(WmiPrvSE 응답 없음 또는 권한 없음)"}, {"LegendRead","읽기"}, {"LegendWrite","쓰기"}, {"TrayMute1h","1시간 음소거"}, {"TrayUnmute","음소거 해제"}, {"LogMuteOn","1시간 음소거({0}까지)"}, {"LogMuteOff","소리 복원됨"}, {"JoinSep","; "} };
+            t["de"] = new Dictionary<string, string> { {"AppTitle","ACE Festplatten-Monitor"}, {"Waiting","Warte auf ACE-Prozesse…"}, {"DataSource","Datenquelle: {0}"}, {"Initializing","Initialisierung…"}, {"AutoStart","Beim Start ausführen"}, {"ReadSpeed","Lesegeschwindigkeit"}, {"WriteSpeed","Schreibgeschwindigkeit"}, {"ReadIops","Lese-IOPS"}, {"PerSec","/s"}, {"MetaOps","Metadaten-Ops"}, {"ChartTitle","Festplattenaktivität (letzte 180 s)"}, {"SessionInfo","Sitzungsinfo"}, {"ProcCount","Prozesse"}, {"SessionDuration","Sitzungsdauer"}, {"TotalRead","Gesamt gelesen"}, {"TotalWrite","Gesamt geschrieben"}, {"PeakRead","Spitze Lesen"}, {"PeakWrite","Spitze Schreiben"}, {"AlarmCount","Alarme"}, {"ThresholdTitle","Aktuelle Schwellen"}, {"ProcDetailTitle","ACE-Prozessdetails"}, {"TrayShow","Hauptfenster anzeigen"}, {"TrayExit","Monitor beenden"}, {"ThresholdText","Schreibalarm: Schreiben ≥ {0:N1} MB/s für {1} s\nSpitzen-Schreibalarm: Einzelprozess ≥ {2:N1} MB/s\nGesamt-Schreibalarm: pro Sitzung ≥ {3:N0} GB\n(Lesen, Scans, Metadaten lösen keinen Alarm aus)"}, {"DurHMS","{0} Std. {1:00} Min. {2:00} Sek."}, {"DurMS","{0} Min. {1:00} Sek."}, {"DurS","{0:N0} Sek."}, {"LogAutoStartOn","Autostart aktiviert: {0}"}, {"LogAutoStartOff","Autostart deaktiviert"}, {"LogAutoStartFail","Autostart-Vorgang fehlgeschlagen: {0}"}, {"LogSamplerEx","Ausnahme im Sampling-Thread: {0}"}, {"Monitoring","Überwachung · ACE-Prozesse: {0}"}, {"LogSessionStart","Sitzung gestartet, ACE-Prozesse erkannt: {0}"}, {"LogBaseline","Adaptive Basislinie erstellt, Schwellen aktualisiert: anhaltendes Schreiben {0:N1} MB/s, Schreibspitze {1:N1} MB/s, Gesamt {2:N0} GB"}, {"SustainedWrite","Anhaltendes Schreiben: {0:N1} MB/s für {1:N1} s"}, {"SpikeWrite","Schreibspitze: {0} schrieb {1:N1} MB/s"}, {"BannerAlarm","⚠ Warnung: abnormale ACE-Festplattenaktivität —— {0}"}, {"LogAlarm","Alarm: {0}"}, {"BannerAlarmCont","⚠ Warnung dauert an: {0}"}, {"StatusAlarm","⚠ Abnormale Festplattenaktivität erkannt"}, {"BannerTotal","⚠ Gesamt geschrieben {0:N2} GB erreicht (Schwelle {1:N0} GB)"}, {"LogTotalAlarm","Gesamt-Schreibalarm: {0} GB"}, {"LogSessionEnd","Sitzung beendet"}, {"ProcLine","{0} PID {1,-6} L {2,6:N2} MB/s  S {3,6:N2} MB/s  Meta {4,6:N0}/s"}, {"ProcReady","ACE-Prozesse bereit, noch keine Festplattenaktivität"}, {"NoAce","Kein ACE-Prozess erkannt. Überwachung startet automatisch beim Spielstart."}, {"LogUiEx","Ausnahme bei UI-Verarbeitung: {0}"}, {"LogUnhandledUi","Unbehandelte UI-Ausnahme: {0}"}, {"LogUnhandled","Unbehandelte Ausnahme: {0}"}, {"Unknown","unbekannt"}, {"DiagKernelFail","Kernel-Abfrage fehlgeschlagen 0x{0}, Rückfall auf WMI"}, {"DiagKernelOk","Kernel-Prozessinfo-Abfrage (Layout-Selbsttest bestanden)"}, {"DiagLayoutFail","Layout-Selbsttest fehlgeschlagen, Rückfall auf vollständige WMI-Abfrage (langsamer)"}, {"DiagWmiEx","WMI-Abfragefehler (WmiPrvSE antwortet nicht oder keine Berechtigung)"}, {"LegendRead","Lesen"}, {"LegendWrite","Schreiben"}, {"TrayMute1h","1 Stunde stumm"}, {"TrayUnmute","Ton an"}, {"LogMuteOn","1 Stunde stumm (bis {0})"}, {"LogMuteOff","Ton wieder an"}, {"JoinSep","; "} };
+            t["fr"] = new Dictionary<string, string> { {"AppTitle","Moniteur disque ACE"}, {"Waiting","En attente des processus ACE…"}, {"DataSource","Source de données : {0}"}, {"Initializing","Initialisation…"}, {"AutoStart","Démarrer au boot"}, {"ReadSpeed","Vitesse de lecture"}, {"WriteSpeed","Vitesse d'écriture"}, {"ReadIops","IOPS lecture"}, {"PerSec","/s"}, {"MetaOps","Opérations métadonnées"}, {"ChartTitle","Activité disque (180 dernières s)"}, {"SessionInfo","Infos de session"}, {"ProcCount","Processus"}, {"SessionDuration","Durée de session"}, {"TotalRead","Total lu"}, {"TotalWrite","Total écrit"}, {"PeakRead","Pic lecture"}, {"PeakWrite","Pic écriture"}, {"AlarmCount","Alertes"}, {"ThresholdTitle","Seuils actuels"}, {"ProcDetailTitle","Détails des processus ACE"}, {"TrayShow","Afficher la fenêtre principale"}, {"TrayExit","Quitter le moniteur"}, {"ThresholdText","Alerte écriture : écriture ≥ {0:N1} Mo/s pendant {1} s\nAlerte pic d'écriture : un processus ≥ {2:N1} Mo/s\nAlerte écriture totale : par session ≥ {3:N0} Go\n(lecture, scan, métadonnées sans alerte)"}, {"DurHMS","{0} h {1:00} min {2:00} s"}, {"DurMS","{0} min {1:00} s"}, {"DurS","{0:N0} s"}, {"LogAutoStartOn","Démarrage auto activé : {0}"}, {"LogAutoStartOff","Démarrage auto désactivé"}, {"LogAutoStartFail","Échec de l'opération de démarrage auto : {0}"}, {"LogSamplerEx","Exception du thread d'échantillonnage : {0}"}, {"Monitoring","Surveillance · processus ACE : {0}"}, {"LogSessionStart","Session démarrée, processus ACE détectés : {0}"}, {"LogBaseline","Base adaptative établie, seuils mis à jour : écriture soutenue {0:N1} Mo/s, pic {1:N1} Mo/s, total {2:N0} Go"}, {"SustainedWrite","Écriture soutenue : {0:N1} Mo/s pendant {1:N1} s"}, {"SpikeWrite","Pic d'écriture : {0} a écrit {1:N1} Mo/s"}, {"BannerAlarm","⚠ Avertissement : activité disque ACE anormale —— {0}"}, {"LogAlarm","Alerte : {0}"}, {"BannerAlarmCont","⚠ Avertissement toujours en cours : {0}"}, {"StatusAlarm","⚠ Activité disque anormale détectée"}, {"BannerTotal","⚠ Total écrit atteint {0:N2} Go (seuil {1:N0} Go)"}, {"LogTotalAlarm","Alerte écriture totale : {0} Go"}, {"LogSessionEnd","Session terminée"}, {"ProcLine","{0} PID {1,-6} L {2,6:N2} Mo/s  É {3,6:N2} Mo/s  Méta {4,6:N0}/s"}, {"ProcReady","Processus ACE prêts, aucune activité disque"}, {"NoAce","Aucun processus ACE détecté. La surveillance démarre au lancement du jeu."}, {"LogUiEx","Exception de traitement UI : {0}"}, {"LogUnhandledUi","Exception UI non gérée : {0}"}, {"LogUnhandled","Exception non gérée : {0}"}, {"Unknown","inconnu"}, {"DiagKernelFail","Échec de requête noyau 0x{0}, repli sur WMI"}, {"DiagKernelOk","Requête d'infos processus noyau (auto-test de structure réussi)"}, {"DiagLayoutFail","Échec de l'auto-test de structure, repli sur requête WMI complète (plus lente)"}, {"DiagWmiEx","Erreur de requête WMI (WmiPrvSE ne répond pas ou pas d'autorisation)"}, {"LegendRead","Lecture"}, {"LegendWrite","Écriture"}, {"TrayMute1h","Silence 1 heure"}, {"TrayUnmute","Réactiver le son"}, {"LogMuteOn","Silence 1 heure (jusqu'à {0})"}, {"LogMuteOff","Son réactivé"}, {"JoinSep"," ; "} };
+            t["es"] = new Dictionary<string, string> { {"AppTitle","Monitor de disco ACE"}, {"Waiting","Esperando procesos ACE…"}, {"DataSource","Fuente de datos: {0}"}, {"Initializing","Inicializando…"}, {"AutoStart","Iniciar al arrancar"}, {"ReadSpeed","Velocidad de lectura"}, {"WriteSpeed","Velocidad de escritura"}, {"ReadIops","IOPS de lectura"}, {"PerSec","/s"}, {"MetaOps","Ops de metadatos"}, {"ChartTitle","Actividad del disco (últimos 180 s)"}, {"SessionInfo","Info de sesión"}, {"ProcCount","Procesos"}, {"SessionDuration","Duración de sesión"}, {"TotalRead","Total leído"}, {"TotalWrite","Total escrito"}, {"PeakRead","Pico de lectura"}, {"PeakWrite","Pico de escritura"}, {"AlarmCount","Alarmas"}, {"ThresholdTitle","Umbrales actuales"}, {"ProcDetailTitle","Detalles de procesos ACE"}, {"TrayShow","Mostrar ventana principal"}, {"TrayExit","Salir del monitor"}, {"ThresholdText","Alarma de escritura: escritura ≥ {0:N1} MB/s durante {1} s\nAlarma de pico: un proceso ≥ {2:N1} MB/s\nAlarma de total: por sesión ≥ {3:N0} GB\n(lectura, escaneo y metadatos no alarman)"}, {"DurHMS","{0} h {1:00} min {2:00} s"}, {"DurMS","{0} min {1:00} s"}, {"DurS","{0:N0} s"}, {"LogAutoStartOn","Inicio automático activado: {0}"}, {"LogAutoStartOff","Inicio automático desactivado"}, {"LogAutoStartFail","Fallo en la operación de inicio automático: {0}"}, {"LogSamplerEx","Excepción del hilo de muestreo: {0}"}, {"Monitoring","Monitoreando · procesos ACE: {0}"}, {"LogSessionStart","Sesión iniciada, procesos ACE detectados: {0}"}, {"LogBaseline","Línea base adaptativa establecida, umbrales actualizados: escritura sostenida {0:N1} MB/s, pico {1:N1} MB/s, total {2:N0} GB"}, {"SustainedWrite","Escritura sostenida: {0:N1} MB/s durante {1:N1} s"}, {"SpikeWrite","Pico de escritura: {0} escribió {1:N1} MB/s"}, {"BannerAlarm","⚠ Advertencia: actividad de disco ACE anormal —— {0}"}, {"LogAlarm","Alarma: {0}"}, {"BannerAlarmCont","⚠ Advertencia aún en curso: {0}"}, {"StatusAlarm","⚠ Actividad de disco anormal detectada"}, {"BannerTotal","⚠ Total escrito alcanzó {0:N2} GB (umbral {1:N0} GB)"}, {"LogTotalAlarm","Alarma de escritura total: {0} GB"}, {"LogSessionEnd","Sesión finalizada"}, {"ProcLine","{0} PID {1,-6} L {2,6:N2} MB/s  E {3,6:N2} MB/s  Meta {4,6:N0}/s"}, {"ProcReady","Procesos ACE listos, sin actividad de disco"}, {"NoAce","No se detectó proceso ACE. El monitoreo inicia al lanzar el juego."}, {"LogUiEx","Excepción de procesamiento UI: {0}"}, {"LogUnhandledUi","Excepción UI no controlada: {0}"}, {"LogUnhandled","Excepción no controlada: {0}"}, {"Unknown","desconocido"}, {"DiagKernelFail","Fallo de consulta del núcleo 0x{0}, se usó WMI"}, {"DiagKernelOk","Consulta de procesos del núcleo (autoprueba de estructura OK)"}, {"DiagLayoutFail","Autoprueba de estructura fallida, consulta WMI completa (más lenta)"}, {"DiagWmiEx","Error de consulta WMI (WmiPrvSE no responde o sin permiso)"}, {"LegendRead","Lectura"}, {"LegendWrite","Escritura"}, {"TrayMute1h","Silenciar 1 hora"}, {"TrayUnmute","Activar sonido"}, {"LogMuteOn","Silenciado 1 hora (hasta {0})"}, {"LogMuteOff","Sonido restaurado"}, {"JoinSep","; "} };
+            t["pt"] = new Dictionary<string, string> { {"AppTitle","Monitor de disco ACE"}, {"Waiting","Aguardando processos ACE…"}, {"DataSource","Fonte de dados: {0}"}, {"Initializing","Inicializando…"}, {"AutoStart","Iniciar na inicialização"}, {"ReadSpeed","Velocidade de leitura"}, {"WriteSpeed","Velocidade de escrita"}, {"ReadIops","IOPS de leitura"}, {"PerSec","/s"}, {"MetaOps","Ops de metadados"}, {"ChartTitle","Atividade do disco (últimos 180 s)"}, {"SessionInfo","Info da sessão"}, {"ProcCount","Processos"}, {"SessionDuration","Duração da sessão"}, {"TotalRead","Total lido"}, {"TotalWrite","Total escrito"}, {"PeakRead","Pico de leitura"}, {"PeakWrite","Pico de escrita"}, {"AlarmCount","Alarmes"}, {"ThresholdTitle","Limites atuais"}, {"ProcDetailTitle","Detalhes dos processos ACE"}, {"TrayShow","Mostrar janela principal"}, {"TrayExit","Sair do monitor"}, {"ThresholdText","Alarme de escrita: escrita ≥ {0:N1} MB/s por {1} s\nAlarme de pico: um processo ≥ {2:N1} MB/s\nAlarme de total: por sessão ≥ {3:N0} GB\n(leitura, varredura e metadados não alarmam)"}, {"DurHMS","{0} h {1:00} min {2:00} s"}, {"DurMS","{0} min {1:00} s"}, {"DurS","{0:N0} s"}, {"LogAutoStartOn","Inicialização automática ativada: {0}"}, {"LogAutoStartOff","Inicialização automática desativada"}, {"LogAutoStartFail","Falha na operação de inicialização automática: {0}"}, {"LogSamplerEx","Exceção da thread de amostragem: {0}"}, {"Monitoring","Monitorando · processos ACE: {0}"}, {"LogSessionStart","Sessão iniciada, processos ACE detectados: {0}"}, {"LogBaseline","Linha de base adaptativa estabelecida, limites atualizados: escrita sustentada {0:N1} MB/s, pico {1:N1} MB/s, total {2:N0} GB"}, {"SustainedWrite","Escrita sustentada: {0:N1} MB/s por {1:N1} s"}, {"SpikeWrite","Pico de escrita: {0} escreveu {1:N1} MB/s"}, {"BannerAlarm","⚠ Aviso: atividade de disco ACE anormal —— {0}"}, {"LogAlarm","Alarme: {0}"}, {"BannerAlarmCont","⚠ Aviso ainda em curso: {0}"}, {"StatusAlarm","⚠ Atividade de disco anormal detectada"}, {"BannerTotal","⚠ Total escrito atingiu {0:N2} GB (limite {1:N0} GB)"}, {"LogTotalAlarm","Alarme de escrita total: {0} GB"}, {"LogSessionEnd","Sessão encerrada"}, {"ProcLine","{0} PID {1,-6} L {2,6:N2} MB/s  E {3,6:N2} MB/s  Meta {4,6:N0}/s"}, {"ProcReady","Processos ACE prontos, sem atividade de disco"}, {"NoAce","Nenhum processo ACE detectado. O monitoramento inicia ao abrir o jogo."}, {"LogUiEx","Exceção de processamento da UI: {0}"}, {"LogUnhandledUi","Exceção de UI não tratada: {0}"}, {"LogUnhandled","Exceção não tratada: {0}"}, {"Unknown","desconhecido"}, {"DiagKernelFail","Falha na consulta do kernel 0x{0}, usando WMI"}, {"DiagKernelOk","Consulta de processos do kernel (autoteste de estrutura OK)"}, {"DiagLayoutFail","Autoteste de estrutura falhou, consulta WMI completa (mais lenta)"}, {"DiagWmiEx","Erro de consulta WMI (WmiPrvSE não responde ou sem permissão)"}, {"LegendRead","Leitura"}, {"LegendWrite","Escrita"}, {"TrayMute1h","Silenciar por 1 hora"}, {"TrayUnmute","Reativar som"}, {"LogMuteOn","Silenciado por 1 hora (até {0})"}, {"LogMuteOff","Som restaurado"}, {"JoinSep","; "} };
+            t["ru"] = new Dictionary<string, string> { {"AppTitle","Монитор диска ACE"}, {"Waiting","Ожидание процессов ACE…"}, {"DataSource","Источник данных: {0}"}, {"Initializing","Инициализация…"}, {"AutoStart","Запуск при загрузке"}, {"ReadSpeed","Скорость чтения"}, {"WriteSpeed","Скорость записи"}, {"ReadIops","IOPS чтения"}, {"PerSec","/с"}, {"MetaOps","Операции метаданных"}, {"ChartTitle","Активность диска (последние 180 с)"}, {"SessionInfo","Информация о сессии"}, {"ProcCount","Процессы"}, {"SessionDuration","Длительность сессии"}, {"TotalRead","Всего прочитано"}, {"TotalWrite","Всего записано"}, {"PeakRead","Пик чтения"}, {"PeakWrite","Пик записи"}, {"AlarmCount","Тревоги"}, {"ThresholdTitle","Текущие пороги"}, {"ProcDetailTitle","Детали процессов ACE"}, {"TrayShow","Показать главное окно"}, {"TrayExit","Выйти из монитора"}, {"ThresholdText","Тревога записи: запись ≥ {0:N1} МБ/с в течение {1} с\nТревога всплеска: один процесс ≥ {2:N1} МБ/с\nТревога суммарной записи: за сессию ≥ {3:N0} ГБ\n(чтение, сканирование, метаданные без тревоги)"}, {"DurHMS","{0} ч {1:00} мин {2:00} с"}, {"DurMS","{0} мин {1:00} с"}, {"DurS","{0:N0} с"}, {"LogAutoStartOn","Автозапуск включён: {0}"}, {"LogAutoStartOff","Автозапуск отключён"}, {"LogAutoStartFail","Ошибка операции автозапуска: {0}"}, {"LogSamplerEx","Исключение потока выборки: {0}"}, {"Monitoring","Мониторинг · процессов ACE: {0}"}, {"LogSessionStart","Сессия начата, обнаружено процессов ACE: {0}"}, {"LogBaseline","Адаптивная база установлена, пороги обновлены: устойчивая запись {0:N1} МБ/с, всплеск {1:N1} МБ/с, суммарно {2:N0} ГБ"}, {"SustainedWrite","Устойчивая запись: {0:N1} МБ/с в течение {1:N1} с"}, {"SpikeWrite","Всплеск записи: {0} записал {1:N1} МБ/с"}, {"BannerAlarm","⚠ Предупреждение: аномальная активность диска ACE —— {0}"}, {"LogAlarm","Тревога: {0}"}, {"BannerAlarmCont","⚠ Предупреждение продолжается: {0}"}, {"StatusAlarm","⚠ Обнаружена аномальная активность диска"}, {"BannerTotal","⚠ Суммарная запись достигла {0:N2} ГБ (порог {1:N0} ГБ)"}, {"LogTotalAlarm","Тревога суммарной записи: {0} ГБ"}, {"LogSessionEnd","Сессия завершена"}, {"ProcLine","{0} PID {1,-6} Ч {2,6:N2} МБ/с  З {3,6:N2} МБ/с  Мета {4,6:N0}/с"}, {"ProcReady","Процессы ACE готовы, активности диска нет"}, {"NoAce","Процесс ACE не обнаружен. Мониторинг начнётся при запуске игры."}, {"LogUiEx","Исключение обработки UI: {0}"}, {"LogUnhandledUi","Необработанное исключение UI: {0}"}, {"LogUnhandled","Необработанное исключение: {0}"}, {"Unknown","неизвестно"}, {"DiagKernelFail","Ошибка запроса ядра 0x{0}, переход на WMI"}, {"DiagKernelOk","Запрос процессов ядра (самопроверка структуры пройдена)"}, {"DiagLayoutFail","Самопроверка структуры не пройдена, полный запрос WMI (медленнее)"}, {"DiagWmiEx","Ошибка запроса WMI (WmiPrvSE не отвечает или нет прав)"}, {"LegendRead","Чтение"}, {"LegendWrite","Запись"}, {"TrayMute1h","Без звука 1 час"}, {"TrayUnmute","Включить звук"}, {"LogMuteOn","Без звука 1 час (до {0})"}, {"LogMuteOff","Звук включён"}, {"JoinSep","; "} };
             return t;
         }
     }
@@ -145,11 +156,14 @@ namespace AceDiskMonitor
         private static string diagArg = "";
         public static string Diagnostics
         {
-            get { return diagKey == "" ? "" : string.Format(L10n.T(diagKey), diagArg); }
+            get { return diagKey == "" ? "" : L10n.F(diagKey, diagArg); }
         }
         private static void SetDiag(string key, string arg) { diagKey = key; diagArg = arg ?? ""; }
 
         static bool? layoutOk;
+        static DateTime lastLayoutAttempt = DateTime.MinValue;
+        // 路径缓存：键 PID:CreateTicks，避免每秒对每个进程 OpenProcess
+        static readonly Dictionary<string, string> pathCache = new Dictionary<string, string>();
         static IntPtr buffer;
         static int bufferSize = 4 << 20;
 
@@ -186,8 +200,22 @@ namespace AceDiskMonitor
         public static List<ProcIoSnapshot> Snapshot()
         {
             if (layoutOk == null) layoutOk = ValidateLayout();
+            // 内核路径失败后每 60 秒重试一次，不永久退回 WMI
+            else if (layoutOk == false && (DateTime.Now - lastLayoutAttempt).TotalSeconds >= 60)
+                layoutOk = ValidateLayout();
             if (layoutOk == true) return SnapshotKernel();
             return SnapshotWmi();
+        }
+
+        static string CachedPath(int pid, long createTicks)
+        {
+            string key = pid + ":" + createTicks;
+            string path;
+            if (pathCache.TryGetValue(key, out path)) return path;
+            path = TryGetPath(pid);
+            if (pathCache.Count > 4096) pathCache.Clear();
+            pathCache[key] = path;
+            return path;
         }
 
         // ---------- 主路径：内核查询 ----------
@@ -212,13 +240,22 @@ namespace AceDiskMonitor
                 if (nameLen > 0 && nameLen <= 520 && namePtr.ToInt64() >= lo && namePtr.ToInt64() + nameLen <= lo + bufferSize)
                     name = Marshal.PtrToStringUni(namePtr, nameLen / 2);
 
-                if (pid > 0 && NameMatches(name))
+                // 名字不中时再查路径（与 README 一致），路径走缓存
+                bool match = pid > 0 && NameMatches(name);
+                string path = "";
+                if (pid > 0 && !match)
                 {
+                    path = CachedPath((int)pid, created);
+                    match = path.Length > 0 && PathRe.IsMatch(path);
+                }
+                if (match)
+                {
+                    if (path == "") path = CachedPath((int)pid, created);
                     result.Add(new ProcIoSnapshot
                     {
                         Pid = (int)pid,
                         Name = name,
-                        Path = TryGetPath((int)pid),
+                        Path = path,
                         CreateTicks = created,
                         ReadOps = (ulong)Marshal.ReadInt64(buffer, off + OffRO),
                         WriteOps = (ulong)Marshal.ReadInt64(buffer, off + OffWO),
@@ -267,6 +304,7 @@ namespace AceDiskMonitor
 
         static bool ValidateLayout()
         {
+            lastLayoutAttempt = DateTime.Now;
             int myPid = Process.GetCurrentProcess().Id;
             for (int attempt = 0; attempt < 3; attempt++)
             {
@@ -281,12 +319,18 @@ namespace AceDiskMonitor
                     if (pid == myPid)
                     {
                         ulong r = (ulong)Marshal.ReadInt64(buffer, off + OffR);
+                        ulong w = (ulong)Marshal.ReadInt64(buffer, off + OffW);
                         IntPtr h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, myPid);
                         if (h == IntPtr.Zero) break;
                         IO_COUNTERS c;
                         bool ok = GetProcessIoCounters(h, out c);
                         CloseHandle(h);
-                        if (ok && c.ReadTransferCount == r && c.WriteTransferCount == (ulong)Marshal.ReadInt64(buffer, off + OffW))
+                        // 区间判定：两次读取之间自身有 I/O，API 值应略大于内核值；
+                        // 容差取 max(16MB, 1%)，偏移错位时差值通常远超容差
+                        ulong tolR = Math.Max(16UL * 1024 * 1024, r / 100);
+                        ulong tolW = Math.Max(16UL * 1024 * 1024, w / 100);
+                        if (ok && c.ReadTransferCount >= r && c.ReadTransferCount - r <= tolR
+                               && c.WriteTransferCount >= w && c.WriteTransferCount - w <= tolW)
                         {
                             SetDiag("DiagKernelOk", "");
                             return true;
@@ -302,8 +346,23 @@ namespace AceDiskMonitor
             return false;
         }
 
-        // ---------- 兜底路径：WMI（补齐 Dispose） ----------
+        // ---------- 兜底路径：WMI（补齐 Dispose，带超时） ----------
         static List<ProcIoSnapshot> SnapshotWmi()
+        {
+            // WMI 可能挂起无超时：放后台线程，5 秒未回就放弃本轮（线程只写本地结果）
+            List<ProcIoSnapshot> result = null;
+            var th = new System.Threading.Thread(delegate { result = SnapshotWmiCore(); });
+            th.IsBackground = true;
+            th.Start();
+            if (!th.Join(5000))
+            {
+                SetDiag("DiagWmiEx", "");
+                return new List<ProcIoSnapshot>(0);
+            }
+            return result ?? new List<ProcIoSnapshot>(0);
+        }
+
+        static List<ProcIoSnapshot> SnapshotWmiCore()
         {
             var result = new List<ProcIoSnapshot>(8);
             try
@@ -324,7 +383,7 @@ namespace AceDiskMonitor
                                 Pid = (int)ToU64(o["ProcessId"]),
                                 Name = name,
                                 Path = path,
-                                CreateTicks = 0,
+                                CreateTicks = ParseCreationTicks(o["CreationDate"] as string),
                                 ReadBytes = ToU64(o["ReadTransferCount"]),
                                 WriteBytes = ToU64(o["WriteTransferCount"]),
                                 ReadOps = ToU64(o["ReadOperationCount"]),
@@ -343,6 +402,13 @@ namespace AceDiskMonitor
             return result;
         }
 
+        static long ParseCreationTicks(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return 0;
+            try { return ManagementDateTimeConverter.ToDateTime(s).ToFileTimeUtc(); }
+            catch { return 0; }
+        }
+
         static ulong ToU64(object o)
         {
             if (o == null) return 0;
@@ -352,6 +418,7 @@ namespace AceDiskMonitor
         public static void Release()
         {
             if (buffer != IntPtr.Zero) { Marshal.FreeHGlobal(buffer); buffer = IntPtr.Zero; }
+            pathCache.Clear();
         }
     }
 
@@ -418,7 +485,7 @@ namespace AceDiskMonitor
                 float y = padT + plotH * i / (float)gridLines;
                 g.DrawLine(gridPen, padL, y, padL + plotW, y);
                 float val = maxVal * (1 - i / (float)gridLines);
-                g.DrawString(val.ToString("0.#"), lblFont, lblBrush, 2, y - 7);
+                g.DrawString(val.ToString("0.#", L10n.Culture), lblFont, lblBrush, 2, y - 7);
             }
             g.DrawString("MB/s", lblFont, lblBrush, 4, padT - 2);
 
@@ -491,16 +558,13 @@ namespace AceDiskMonitor
     {
         // 阈值参数
         private double Interval = 1.0;
-        private double ReadMBps = 15.0; private int ReadSustain = 3;
+        // 阈值默认值；可被注册表 HKCU\Software\AceDiskMonitor 的
+        // WriteSustainMBps / WriteSpikeMBps / CumulativeGB 覆盖（见 LoadSettings）
         private double SpikeMBps = 60.0;
         private double WriteMBps = 10.0; private int WriteSustain = 3;
-        private double ReadIOPS = 1000.0; private int IopsSustain = 3;
-        private double TotalGB = 50.0;      // P0-3：默认 4GB -> 50GB，避免完整校验游戏目录误报
-        private bool Adaptive = true; private int BaselineSec = 60;   // P0-4：基线窗口拉长到 60 秒
-        private double AdaptiveFactor = 3.0;
-        private double MetaIOPS = 2000.0; private int MetaSustain = 3;
-        private bool ScanMode = true;
-        private bool NoBeep = false;
+        private double TotalGB = 50.0;      // 默认 50GB，避免完整校验游戏目录误报
+        private bool Adaptive = true; private int BaselineSec = 60;
+        private DateTime muteUntil = DateTime.MinValue;
 
         // 主题色
         private static readonly Color C_Bg = Color.FromArgb(18, 22, 30);
@@ -525,10 +589,14 @@ namespace AceDiskMonitor
         private Label[] metricTitles = new Label[4];
         private Label[] metricUnits = new Label[4];
         private Dictionary<string, Label> infoKeyLabels = new Dictionary<string, Label>();
-        private ToolStripMenuItem trayShowItem, trayExitItem;
+        private ToolStripMenuItem trayShowItem, trayExitItem, trayMuteItem;
+        private Icon trayIconImage;
         private int lastAceCount = 0;
         private string bannerKey = "";
         private object[] bannerArgs = new object[0];
+        private string bannerDetailKey = "";        // 横幅细节存 key+原始参数，切语言重排
+        private object[] bannerDetailArgs = new object[0];
+        private List<Font> ownedFonts = new List<Font>();
         private NotifyIcon trayIcon;
         private ContextMenuStrip trayMenu;
         private Dictionary<string, Label> infoRows = new Dictionary<string, Label>();
@@ -547,47 +615,136 @@ namespace AceDiskMonitor
         private long sessReadBytes = 0, sessWriteBytes = 0;
         private double sessPeakRead = 0, sessPeakWrite = 0;
         private int sessAlarms = 0;
-        private double readSustainSec = 0, writeSustainSec = 0, iopsSustainSec = 0, metaSustainSec = 0;  // P1-1：真实秒数
+        private double writeSustainSec = 0;  // 真实秒数
         private bool inAlarm = false, totalLatched = false, baseDone = false;
         private DateTime alarmStart, lastBeep = DateTime.MinValue, sessionEpoch;
-        private double effReadMBps, effWriteMBps, effReadIOPS, effMetaIOPS, effSpikeMBps;
-        private List<double> baseR = new List<double>(), baseW = new List<double>(),
-            baseIO = new List<double>(), baseOO = new List<double>();
+        private double effWriteMBps, effSpikeMBps;
+private List<double> baseW = new List<double>();
         private System.Threading.Timer timer;   // 后台采样 timer（System.Threading.Timer）
         private DateTime? lastSampleAt = null;
 
         // 后台采样线程相关
         private readonly object gate = new object();
         private List<ProcIoSnapshot> lastSnap = new List<ProcIoSnapshot>();
+        private long snapSeq = 0, lastSnapSeq = 0, processedSeq = 0;
+        private DateTime lastSnapAt = DateTime.MinValue;
+        private int sampling = 0;   // Timer 重入 guard
+        // UI 缓存（隐藏到托盘时只判定不渲染，恢复显示时用缓存刷一次）
+        private bool uiAcePresent = false;
+        private double uiTotR = 0, uiTotW = 0, uiTotRO = 0, uiTotOO = 0;
+        private List<AceSample> uiSamples = new List<AceSample>();
 
         public MainForm()
         {
             L10n.Load();
+            LoadSettings();
+            CleanupOldLogs();
+            FixAutoStartPath();
             BuildUI();
+            StartActivateListener();
             ResetEffectiveThresholds();
             UpdateThresholdText();
             UpdateSourceLabel();
         }
 
         // ------------------------------------------------------------ 日志
+        private static string logDirCache = null;
+        private static readonly object logGate = new object();
+        private static readonly Dictionary<string, DateTime> logRate = new Dictionary<string, DateTime>();
+
         private static string LogDir()
         {
-            try { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AceDiskMonitor", "log"); }
-            catch { return ""; }
+            if (logDirCache != null) return logDirCache;
+            try
+            {
+                logDirCache = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AceDiskMonitor", "log");
+                Directory.CreateDirectory(logDirCache);
+            }
+            catch { logDirCache = ""; }
+            return logDirCache;
         }
 
-        private static void Log(string msg)
+        // rateKey 非空时同类日志 1 分钟最多一条（异常刷屏防护）
+        public static void Log(string msg, string rateKey = null)
+        {
+            try
+            {
+                lock (logGate)
+                {
+                    if (rateKey != null)
+                    {
+                        DateTime last;
+                        if (logRate.TryGetValue(rateKey, out last) && (DateTime.Now - last).TotalSeconds < 60) return;
+                        logRate[rateKey] = DateTime.Now;
+                    }
+                    string dir = LogDir();
+                    if (dir == "") return;
+                    string file = Path.Combine(dir, DateTime.Now.ToString("yyyy-MM-dd") + ".log");
+                    File.AppendAllText(file, DateTime.Now.ToString("HH:mm:ss.fff") + "  " + msg + Environment.NewLine, Encoding.UTF8);
+                }
+            }
+            catch { }
+        }
+
+        private static void CleanupOldLogs()
         {
             try
             {
                 string dir = LogDir();
-                if (dir == "") return;
-                Directory.CreateDirectory(dir);
-                string file = Path.Combine(dir, DateTime.Now.ToString("yyyy-MM-dd") + ".log");
-                File.AppendAllText(file, DateTime.Now.ToString("HH:mm:ss.fff") + "  " + msg + Environment.NewLine, Encoding.UTF8);
+                if (dir == "" || !Directory.Exists(dir)) return;
+                DateTime cutoff = DateTime.Now.AddDays(-30);
+                foreach (string f in Directory.GetFiles(dir, "*.log"))
+                {
+                    try { if (File.GetLastWriteTime(f) < cutoff) File.Delete(f); } catch { }
+                }
             }
             catch { }
         }
+
+        // ------------------------------------------------------------ 设置（注册表）
+        private void LoadSettings()
+        {
+            try
+            {
+                using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\AceDiskMonitor", false))
+                {
+                    if (k == null) return;
+                    double v;
+                    if (TryRegDouble(k, "WriteSustainMBps", out v) && v > 0 && v <= 10000) WriteMBps = v;
+                    if (TryRegDouble(k, "WriteSpikeMBps", out v) && v > 0 && v <= 10000) SpikeMBps = v;
+                    if (TryRegDouble(k, "CumulativeGB", out v) && v > 0 && v <= 100000) TotalGB = v;
+                    object mu = k.GetValue("MuteUntilTicks");
+                    if (mu != null)
+                    {
+                        long ticks;
+                        if (long.TryParse(mu.ToString(), out ticks) && ticks > 0)
+                            muteUntil = new DateTime(ticks);
+                    }
+                }
+            }
+            catch { }
+        }
+
+        private static bool TryRegDouble(Microsoft.Win32.RegistryKey k, string name, out double v)
+        {
+            v = 0;
+            object o = k.GetValue(name);
+            if (o == null) return false;
+            return double.TryParse(o.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out v)
+                || double.TryParse(o.ToString(), out v);
+        }
+
+        private void SaveMute()
+        {
+            try
+            {
+                using (var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(@"Software\AceDiskMonitor"))
+                    k.SetValue("MuteUntilTicks", muteUntil.Ticks.ToString(CultureInfo.InvariantCulture));
+            }
+            catch { }
+        }
+
+        private bool IsMuted { get { return DateTime.Now < muteUntil; } }
 
         // ------------------------------------------------------------ UI 构建
         private Panel MakeCard(int x, int y, int w, int h)
@@ -681,6 +838,7 @@ namespace AceDiskMonitor
             var f8 = new Font("Microsoft YaHei UI", 8f);
             var fConsolas = new Font("Consolas", 22f, FontStyle.Bold);
             var fConsolasSmall = new Font("Consolas", 8.5f);
+            ownedFonts.AddRange(new Font[] { fBold11, f9, fBold9, f85, f8, fConsolas, fConsolasSmall });
 
             // 顶部状态栏
             var topBar = MakeCard(12, 12, 820, 92);
@@ -695,7 +853,7 @@ namespace AceDiskMonitor
             statusText = MakeLabel(L10n.T("Waiting"), 24, 0, 440, 24, fBold11, C_Sub);
 
             // 数据来源标签（P0-5：显示采样方式）
-            sourceLabel = MakeLabel(string.Format(L10n.T("DataSource"), L10n.T("Initializing")), 24, 26, 460, 18, f8, C_Sub);
+            sourceLabel = MakeLabel(L10n.F("DataSource", L10n.T("Initializing")), 24, 26, 460, 18, f8, C_Sub);
 
             timeLabel = MakeLabel("", 0, 0, 150, 24, f9, C_Sub, true);
             timeLabel.Location = new Point(640, 4);
@@ -736,6 +894,8 @@ namespace AceDiskMonitor
             topBar.Controls.Add(timeLabel);
             Controls.Add(topBar);
             RegisterScale(topBar);
+            RegisterScale(statusDot);
+            RegisterScale(timeLabel);
             RegisterScale(statusText);
             RegisterScale(sourceLabel);
             RegisterScale(autoStartCheck);
@@ -842,6 +1002,7 @@ namespace AceDiskMonitor
             bannerLabel.TextAlign = ContentAlignment.MiddleCenter;
             bannerLabel.ForeColor = Color.White;
             bannerLabel.Font = new Font("Microsoft YaHei UI", 12f, FontStyle.Bold);
+            ownedFonts.Add(bannerLabel.Font);
             banner.Controls.Add(bannerLabel);
             Controls.Add(banner);
             banner.BringToFront();
@@ -856,16 +1017,33 @@ namespace AceDiskMonitor
             trayShowItem = new ToolStripMenuItem(L10n.T("TrayShow"));
             var showItem = trayShowItem;
             showItem.Click += delegate { ShowFromTray(); };
+            trayMuteItem = new ToolStripMenuItem(L10n.T(IsMuted ? "TrayUnmute" : "TrayMute1h"));
+            trayMuteItem.Click += delegate
+            {
+                if (IsMuted)
+                {
+                    muteUntil = DateTime.MinValue;
+                    Log(L10n.T("LogMuteOff"));
+                }
+                else
+                {
+                    muteUntil = DateTime.Now.AddHours(1);
+                    Log(L10n.F("LogMuteOn", muteUntil.ToString("HH:mm")));
+                }
+                SaveMute();
+                trayMuteItem.Text = L10n.T(IsMuted ? "TrayUnmute" : "TrayMute1h");
+            };
             trayExitItem = new ToolStripMenuItem(L10n.T("TrayExit"));
             var exitItem = trayExitItem;
             exitItem.Click += delegate { allowExit = true; Close(); };
             trayMenu.Items.Add(showItem);
+            trayMenu.Items.Add(trayMuteItem);
             trayMenu.Items.Add(new ToolStripSeparator());
             trayMenu.Items.Add(exitItem);
 
             trayIcon = new NotifyIcon();
             trayIcon.Text = L10n.T("AppTitle");
-            try { trayIcon.Icon = Icon.ExtractAssociatedIcon(System.Reflection.Assembly.GetExecutingAssembly().Location); }
+            try { trayIconImage = Icon.ExtractAssociatedIcon(System.Reflection.Assembly.GetExecutingAssembly().Location); trayIcon.Icon = trayIconImage; }
             catch { trayIcon.Icon = SystemIcons.Application; }
             trayIcon.ContextMenuStrip = trayMenu;
             trayIcon.Visible = true;
@@ -877,13 +1055,13 @@ namespace AceDiskMonitor
             Show();
             WindowState = FormWindowState.Normal;
             Activate();
+            RenderUi(DateTime.Now);   // 恢复显示立即用缓存刷一次
         }
 
         // ------------------------------------------------------------ 阈值
         private void ResetEffectiveThresholds()
         {
-            effReadMBps = ReadMBps; effWriteMBps = WriteMBps;
-            effReadIOPS = ReadIOPS; effMetaIOPS = MetaIOPS; effSpikeMBps = SpikeMBps;
+            effWriteMBps = WriteMBps; effSpikeMBps = SpikeMBps;
         }
 
         // P0-4：滚动窗口 + 最小样本数 + 硬下限的自适应基线
@@ -891,20 +1069,14 @@ namespace AceDiskMonitor
         {
             const int MinSamples = 20;   // 至少 20 个安静样本才启用自适应，避免单样本 sigma=0 误报
 
-            double rMean, rStd, wMean, wStd, ioMean, ioStd, ooMean, ooStd;
-            Stats(baseR, out rMean, out rStd);
+            double wMean, wStd;
             Stats(baseW, out wMean, out wStd);
-            Stats(baseIO, out ioMean, out ioStd);
-            Stats(baseOO, out ooMean, out ooStd);
 
-            if (baseR.Count >= MinSamples && rStd > 0)
+            if (baseW.Count >= MinSamples && wStd > 0)
             {
-                // 用 P95 近似（mean + 3σ 对短窗口不稳定，改用更温和的 mean + 2.5σ + 硬下限）
-                effReadMBps = Math.Max(ReadMBps, rMean + 2.5 * rStd);
+                // mean + 2.5σ + 硬下限；突发阈值绑有效持续写入阈值（默认 10→60 即 6 倍）
                 effWriteMBps = Math.Max(WriteMBps, wMean + 2.5 * wStd);
-                effReadIOPS = Math.Max(ReadIOPS, ioMean + 2.5 * ioStd);
-                effMetaIOPS = Math.Max(MetaIOPS, ooMean + 2.5 * ooStd);
-                effSpikeMBps = Math.Max(SpikeMBps, effReadMBps * 3.0);
+                effSpikeMBps = Math.Max(SpikeMBps, effWriteMBps * 6.0);
             }
             else
             {
@@ -925,7 +1097,7 @@ namespace AceDiskMonitor
         {
             // 仅写入报警：读取不报警
             threshText.Text =
-                string.Format(L10n.T("ThresholdText"),
+                L10n.F("ThresholdText",
                     effWriteMBps, WriteSustain, effSpikeMBps, TotalGB);
         }
 
@@ -933,7 +1105,7 @@ namespace AceDiskMonitor
         {
             string src = AceProcessSampler.Diagnostics ?? "";
             if (src == "") src = L10n.T("Initializing");
-            sourceLabel.Text = string.Format(L10n.T("DataSource"), src);
+            sourceLabel.Text = L10n.F("DataSource", src);
         }
 
         // ------------------------------------------------------------ 工具
@@ -943,23 +1115,58 @@ namespace AceDiskMonitor
         {
             if (seconds < 0) seconds = 0;
             var ts = TimeSpan.FromSeconds(seconds);
-            if (ts.TotalHours >= 1) return string.Format(L10n.T("DurHMS"), (int)ts.TotalHours, ts.Minutes, ts.Seconds);
-            if (ts.TotalMinutes >= 1) return string.Format(L10n.T("DurMS"), ts.Minutes, ts.Seconds);
-            return string.Format(L10n.T("DurS"), ts.TotalSeconds);
+            if (ts.TotalHours >= 1) return L10n.F("DurHMS", (int)ts.TotalHours, ts.Minutes, ts.Seconds);
+            if (ts.TotalMinutes >= 1) return L10n.F("DurMS", ts.Minutes, ts.Seconds);
+            return L10n.F("DurS", ts.TotalSeconds);
         }
 
         private void Beep()
         {
-            if (NoBeep) return;
+            if (IsMuted) return;
             try { System.Media.SystemSounds.Hand.Play(); } catch { }
         }
 
         private void ShowBanner(string key, params object[] args)
         {
             bannerKey = key; bannerArgs = args;
-            if (bannerLabel != null) bannerLabel.Text = string.Format(L10n.T(key), args);
+            bannerDetailKey = ""; bannerDetailArgs = new object[0];
+            RenderBanner();
             banner.Height = 44;
             banner.Visible = true;
+        }
+
+        // 细节（如持续/突发写入）存 key+原始参数，切语言时按新语言重排
+        private void ShowBannerDetail(string key, string detailKey, params object[] detailArgs)
+        {
+            bannerKey = key; bannerArgs = new object[0];
+            bannerDetailKey = detailKey; bannerDetailArgs = detailArgs;
+            RenderBanner();
+            banner.Height = 44;
+            banner.Visible = true;
+        }
+
+        private void RenderBanner()
+        {
+            if (bannerLabel == null || bannerKey == "") return;
+            if (bannerDetailKey != "")
+                bannerLabel.Text = L10n.F(bannerKey, L10n.F(bannerDetailKey, bannerDetailArgs));
+            else
+                bannerLabel.Text = L10n.F(bannerKey, bannerArgs);
+        }
+
+        // 进程名按显示宽度（CJK=2）截断/补齐到 22，避免等宽字体下列错位
+        private static string PadName(string name)
+        {
+            if (name == null) name = "";
+            int w = 0; int cut = name.Length;
+            for (int i = 0; i < name.Length; i++)
+            {
+                int cw = name[i] >= 0x1100 ? 2 : 1;
+                if (w + cw > 22) { cut = i; break; }
+                w += cw;
+            }
+            string t = name.Substring(0, cut);
+            return t + new string(' ', Math.Max(0, 22 - w));
         }
 
         private void ApplyLanguage()
@@ -983,10 +1190,10 @@ namespace AceDiskMonitor
             UpdateThresholdText();
             UpdateSourceLabel();
             if (inAlarm) { statusText.Text = L10n.T("StatusAlarm"); }
-            else if (sessionActive) { statusText.Text = string.Format(L10n.T("Monitoring"), lastAceCount); }
+            else if (sessionActive) { statusText.Text = L10n.F("Monitoring", lastAceCount); }
             else { statusText.Text = L10n.T("Waiting"); }
-            if (banner.Visible && bannerKey != "" && bannerLabel != null)
-                bannerLabel.Text = string.Format(L10n.T(bannerKey), bannerArgs);
+            if (trayMuteItem != null) trayMuteItem.Text = L10n.T(IsMuted ? "TrayUnmute" : "TrayMute1h");
+            if (banner.Visible) RenderBanner();
             if (chart != null) chart.Invalidate();
         }
 
@@ -1015,6 +1222,48 @@ namespace AceDiskMonitor
             catch { return false; }
         }
 
+        // exe 移动/改名后 Run 值指向旧路径：启动时自动修正为当前路径
+        private void FixAutoStartPath()
+        {
+            try
+            {
+                string exe = CurrentExePath();
+                if (exe == "") return;
+                using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(RunKey, true))
+                {
+                    if (k == null) return;
+                    object v = k.GetValue(RunValueName);
+                    if (v != null && v.ToString() != "\"" + exe + "\"")
+                    {
+                        k.SetValue(RunValueName, "\"" + exe + "\"");
+                        Log(L10n.F("LogAutoStartOn", exe));
+                    }
+                }
+            }
+            catch { }
+        }
+
+        // 单实例激活：监听命名事件（第二实例 Set 后激活窗口），不靠窗口标题
+        private System.Threading.Thread activateThread;
+        private void StartActivateListener()
+        {
+            var ev = Program.ActivateEvent;
+            if (ev == null) return;
+            activateThread = new System.Threading.Thread(delegate
+            {
+                while (!allowExit)
+                {
+                    try { if (!ev.WaitOne(500)) continue; }
+                    catch { break; }
+                    if (allowExit) break;
+                    try { BeginInvoke((Action)ShowFromTray); }
+                    catch { break; }
+                }
+            });
+            activateThread.IsBackground = true;
+            activateThread.Start();
+        }
+
         private void AutoStartCheck_Changed(object sender, EventArgs e)
         {
             try
@@ -1028,7 +1277,7 @@ namespace AceDiskMonitor
                     {
                         k.SetValue(RunValueName, "\"" + exe + "\"");
                     }
-                    Log(string.Format(L10n.T("LogAutoStartOn"), exe));
+                    Log(L10n.F("LogAutoStartOn", exe));
                 }
                 else
                 {
@@ -1041,7 +1290,7 @@ namespace AceDiskMonitor
             }
             catch (Exception ex)
             {
-                Log(string.Format(L10n.T("LogAutoStartFail"), ex.Message));
+                Log(L10n.F("LogAutoStartFail", ex.Message));
                 autoStartCheck.CheckedChanged -= AutoStartCheck_Changed;
                 autoStartCheck.Checked = IsAutoStartEnabled();
                 autoStartCheck.CheckedChanged += AutoStartCheck_Changed;
@@ -1053,18 +1302,23 @@ namespace AceDiskMonitor
         {
             timer = new System.Threading.Timer(_ =>
             {
+                // 重入 guard：上一轮未完（WMI 慢/系统卡）就跳过本轮，防静态缓冲竞态
+                if (System.Threading.Interlocked.Exchange(ref sampling, 1) == 1) return;
                 try
                 {
+                    DateTime at = DateTime.Now;
                     var snap = AceProcessSampler.Snapshot();
-                    lock (gate) { lastSnap = snap; }
+                    long seq = System.Threading.Interlocked.Increment(ref snapSeq);
+                    lock (gate) { lastSnap = snap; lastSnapSeq = seq; lastSnapAt = at; }
                     try { BeginInvoke((Action)ProcessSample); }
                     catch (ObjectDisposedException) { }
                     catch (InvalidOperationException) { }
                 }
                 catch (Exception ex)
                 {
-                    Log(string.Format(L10n.T("LogSamplerEx"), ex.Message));
+                    Log(L10n.F("LogSamplerEx", ex.Message), "sampler");
                 }
+                finally { System.Threading.Interlocked.Exchange(ref sampling, 0); }
             }, null, 0, (int)(Interval * 1000));
         }
 
@@ -1073,13 +1327,16 @@ namespace AceDiskMonitor
         {
             try
             {
-                List<ProcIoSnapshot> snap;
-                lock (gate) { snap = lastSnap; }
-
-                var now = DateTime.Now;
-                timeLabel.Text = now.ToString("yyyy-MM-dd HH:mm:ss");
-                if (sourceLabel.Text != string.Format(L10n.T("DataSource"), AceProcessSampler.Diagnostics))
+                List<ProcIoSnapshot> snap; long seq; DateTime now;
+                lock (gate) { snap = lastSnap; seq = lastSnapSeq; now = lastSnapAt; }
+                if (seq <= processedSeq) return;   // UI 队列积压时只处理最新快照
+                processedSeq = seq;
+                bool uiVisible = Visible && WindowState != FormWindowState.Minimized;
+                if (uiVisible)
+                {
+                    timeLabel.Text = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
                     UpdateSourceLabel();
+                }
 
                 // 把快照转成 AceProc map
                 var curMap = new Dictionary<int, AceProc>();
@@ -1150,14 +1407,17 @@ namespace AceDiskMonitor
                     sessReadBytes = 0; sessWriteBytes = 0;
                     sessPeakRead = 0; sessPeakWrite = 0; sessAlarms = 0;
                     totalLatched = false; inAlarm = false; baseDone = false;
-                    readSustainSec = 0; writeSustainSec = 0; iopsSustainSec = 0; metaSustainSec = 0;
-                    baseR.Clear(); baseW.Clear(); baseIO.Clear(); baseOO.Clear();
+                    writeSustainSec = 0;
+                    baseW.Clear();
                     ResetEffectiveThresholds();
-                    UpdateThresholdText();
-                    statusText.Text = string.Format(L10n.T("Monitoring"), aceCount);
-                    statusText.ForeColor = C_Green;
-                    statusDot.BackColor = C_Green;
-                    Log(string.Format(L10n.T("LogSessionStart"), aceCount));
+                    if (uiVisible)
+                    {
+                        UpdateThresholdText();
+                        statusText.Text = L10n.F("Monitoring", aceCount);
+                        statusText.ForeColor = C_Green;
+                        statusDot.BackColor = C_Green;
+                    }
+                    Log(L10n.F("LogSessionStart", aceCount));
                 }
 
                 var kinds = new List<string>();
@@ -1177,40 +1437,35 @@ namespace AceDiskMonitor
                         {
                             if (totR < 3.0 && totW < 3.0)
                             {
-                                baseR.Add(totR); baseW.Add(totW); baseIO.Add(totRO); baseOO.Add(totOO);
-                                // 滚动窗口上限
-                                if (baseR.Count > 300) { baseR.RemoveAt(0); baseW.RemoveAt(0); baseIO.RemoveAt(0); baseOO.RemoveAt(0); }
+                                baseW.Add(totW);
+                                if (baseW.Count > 300) baseW.RemoveAt(0);
                             }
                         }
-                        else { baseDone = true; UpdateAdaptive(); UpdateThresholdText(); Log(string.Format(L10n.T("LogBaseline"), effReadMBps.ToString("N1"))); }
+                        else { baseDone = true; UpdateAdaptive(); if (uiVisible) UpdateThresholdText(); Log(L10n.F("LogBaseline", effWriteMBps, effSpikeMBps, TotalGB)); }
                     }
 
                     if (totR > sessPeakRead) sessPeakRead = totR;
                     if (totW > sessPeakWrite) sessPeakWrite = totW;
 
-                    // P1-1：按真实秒数累加持续时长
-                    if (totR >= effReadMBps) readSustainSec += dt; else readSustainSec = 0;
+                    // 按真实秒数累加持续时长（仅写入参与报警）
                     if (totW >= effWriteMBps) writeSustainSec += dt; else writeSustainSec = 0;
-                    if (totRO >= effReadIOPS) iopsSustainSec += dt; else iopsSustainSec = 0;
-                    if (totOO >= effMetaIOPS) metaSustainSec += dt; else metaSustainSec = 0;
-
-                    bool readSustained = readSustainSec >= ReadSustain;
                     bool writeSustained = writeSustainSec >= WriteSustain;
-                    bool iopsSustained = iopsSustainSec >= IopsSustain;
-                    bool metaSustained = metaSustainSec >= MetaSustain;
 
                     // 仅对写入报警：读取、扫描、元数据、IOPS 一律不报警
                     double peakProcW = 0; string peakProcName = "";
                     foreach (var s in samples) if (s.W > peakProcW) { peakProcW = s.W; peakProcName = s.Name; }
                     bool spikeWriteHit = peakProcW >= effSpikeMBps;
 
+                    string kindKey = ""; object[] kindArgs = new object[0];
                     if (writeSustained)
                     {
-                        kinds.Add(string.Format(L10n.T("SustainedWrite"), totW, writeSustainSec));
+                        kindKey = "SustainedWrite"; kindArgs = new object[] { totW, writeSustainSec };
+                        kinds.Add(L10n.F(kindKey, kindArgs));
                     }
                     else if (spikeWriteHit)
                     {
-                        kinds.Add(string.Format(L10n.T("SpikeWrite"), peakProcName, peakProcW));
+                        kindKey = "SpikeWrite"; kindArgs = new object[] { peakProcName, peakProcW };
+                        kinds.Add(L10n.F(kindKey, kindArgs));
                     }
 
                     bool alarmNow = kinds.Count > 0;
@@ -1219,27 +1474,30 @@ namespace AceDiskMonitor
                         if (!inAlarm)
                         {
                             inAlarm = true; alarmStart = now; lastBeep = now; sessAlarms++;
-                            ShowBanner("BannerAlarm", string.Join(L10n.T("JoinSep"), kinds));
+                            ShowBannerDetail("BannerAlarm", kindKey, kindArgs);
                             Beep();
-                            Log(string.Format(L10n.T("LogAlarm"), string.Join(L10n.T("JoinSep"), kinds)));
+                            Log(L10n.F("LogAlarm", string.Join(L10n.T("JoinSep"), kinds)));
                         }
                         else if ((now - lastBeep).TotalSeconds >= 12)
                         {
                             lastBeep = now;
-                            ShowBanner("BannerAlarmCont", string.Join(L10n.T("JoinSep"), kinds));
+                            ShowBannerDetail("BannerAlarmCont", kindKey, kindArgs);
                             Beep();
                         }
-                        statusDot.BackColor = C_Red;
-                        statusText.Text = L10n.T("StatusAlarm");
-                        statusText.ForeColor = C_Red;
+                        if (uiVisible)
+                        {
+                            statusDot.BackColor = C_Red;
+                            statusText.Text = L10n.T("StatusAlarm");
+                            statusText.ForeColor = C_Red;
+                        }
                     }
                     else
                     {
                         if (inAlarm) { inAlarm = false; HideBanner(); }
-                        if (sessionActive)
+                        if (sessionActive && uiVisible)
                         {
                             statusDot.BackColor = C_Green;
-                            statusText.Text = string.Format(L10n.T("Monitoring"), aceCount);
+                            statusText.Text = L10n.F("Monitoring", aceCount);
                             statusText.ForeColor = C_Green;
                         }
                     }
@@ -1250,66 +1508,81 @@ namespace AceDiskMonitor
                         totalLatched = true; sessAlarms++;
                         ShowBanner("BannerTotal", sysGB, TotalGB);
                         Beep();
-                        Log(string.Format(L10n.T("LogTotalAlarm"), sysGB.ToString("N2")));
+                        Log(L10n.F("LogTotalAlarm", sysGB.ToString("N2", L10n.Culture)));
                     }
                 }
                 else if (!acePresent)
                 {
-                    readSustainSec = 0; writeSustainSec = 0; iopsSustainSec = 0; metaSustainSec = 0;
+                    writeSustainSec = 0;
                     if (inAlarm) { inAlarm = false; HideBanner(); }
-                    statusDot.BackColor = C_Idle;
-                    statusText.Text = L10n.T("Waiting");
-                    statusText.ForeColor = C_Sub;
+                    if (uiVisible)
+                    {
+                        statusDot.BackColor = C_Idle;
+                        statusText.Text = L10n.T("Waiting");
+                        statusText.ForeColor = C_Sub;
+                    }
                 }
 
                 if (sessionActive && !acePresent)
                 {
                     sessionActive = false; inAlarm = false; HideBanner();
-                    statusDot.BackColor = C_Idle;
-                    statusText.Text = L10n.T("Waiting");
-                    statusText.ForeColor = C_Sub;
+                    if (uiVisible)
+                    {
+                        statusDot.BackColor = C_Idle;
+                        statusText.Text = L10n.T("Waiting");
+                        statusText.ForeColor = C_Sub;
+                    }
                     Log(L10n.T("LogSessionEnd"));
                 }
 
-                // 更新 UI
-                if (acePresent)
+                // 更新 UI 缓存；隐藏到托盘时跳过渲染（只做上面的报警判定）
+                uiAcePresent = acePresent;
+                uiTotR = totR; uiTotW = totW; uiTotRO = totRO; uiTotOO = totOO;
+                uiSamples = samples;
+                if (uiVisible)
                 {
-                    metricReadV.Text = totR.ToString("N2");
-                    metricWriteV.Text = totW.ToString("N2");
-                    metricIopsV.Text = totRO.ToString("N0");
-                    metricMetaV.Text = totOO.ToString("N0");
                     chart.AddSample((float)totR, (float)totW);
-
-                    infoRows["ProcCount"].Text = aceCount.ToString();
-                    infoRows["SessionDuration"].Text = FormatDuration((now - sessionStart).TotalSeconds);
-                    infoRows["TotalRead"].Text = (sessReadBytes / (1024.0 * 1024.0 * 1024.0)).ToString("N2") + " GB";
-                    infoRows["TotalWrite"].Text = (sessWriteBytes / (1024.0 * 1024.0 * 1024.0)).ToString("N2") + " GB";
-                    infoRows["PeakRead"].Text = sessPeakRead.ToString("N2") + " MB/s";
-                    infoRows["PeakWrite"].Text = sessPeakWrite.ToString("N2") + " MB/s";
-                    infoRows["AlarmCount"].Text = sessAlarms.ToString();
-
-                    var lines = new List<string>();
-                    foreach (var s in samples.OrderByDescending(x => x.R))
-                        lines.Add(string.Format(L10n.T("ProcLine"), s.Name, s.Pid, s.R, s.W, s.OO));
-                    if (lines.Count == 0) lines.Add(L10n.T("ProcReady"));
-                    procBox.Text = string.Join("\n", lines);
-                }
-                else
-                {
-                    metricReadV.Text = "0.00";
-                    metricWriteV.Text = "0.00";
-                    metricIopsV.Text = "0";
-                    metricMetaV.Text = "0";
-                    chart.AddSample(0, 0);
-                    procBox.Text = L10n.T("NoAce");
-                    infoRows["SessionDuration"].Text = "—";
+                    RenderUi(now);
                 }
 
                 prev = curMap;
             }
             catch (Exception ex)
             {
-                Log(string.Format(L10n.T("LogUiEx"), ex.Message));
+                Log(L10n.F("LogUiEx", ex.Message), "ui");
+            }
+        }
+
+        private void RenderUi(DateTime now)
+        {
+            if (metricReadV == null) return;
+            if (uiAcePresent)
+            {
+                metricReadV.Text = uiTotR.ToString("N2", L10n.Culture);
+                metricWriteV.Text = uiTotW.ToString("N2", L10n.Culture);
+                metricIopsV.Text = uiTotRO.ToString("N0", L10n.Culture);
+                metricMetaV.Text = uiTotOO.ToString("N0", L10n.Culture);
+                infoRows["ProcCount"].Text = lastAceCount.ToString(L10n.Culture);
+                infoRows["SessionDuration"].Text = FormatDuration((now - sessionStart).TotalSeconds);
+                infoRows["TotalRead"].Text = (sessReadBytes / (1024.0 * 1024.0 * 1024.0)).ToString("N2", L10n.Culture) + " GB";
+                infoRows["TotalWrite"].Text = (sessWriteBytes / (1024.0 * 1024.0 * 1024.0)).ToString("N2", L10n.Culture) + " GB";
+                infoRows["PeakRead"].Text = sessPeakRead.ToString("N2", L10n.Culture) + " MB/s";
+                infoRows["PeakWrite"].Text = sessPeakWrite.ToString("N2", L10n.Culture) + " MB/s";
+                infoRows["AlarmCount"].Text = sessAlarms.ToString(L10n.Culture);
+                var lines = new List<string>();
+                foreach (var sm in uiSamples.OrderByDescending(x => x.R))
+                    lines.Add(L10n.F("ProcLine", PadName(sm.Name), sm.Pid, sm.R, sm.W, sm.OO));
+                if (lines.Count == 0) lines.Add(L10n.T("ProcReady"));
+                procBox.Text = string.Join("\n", lines);
+            }
+            else
+            {
+                metricReadV.Text = "0.00";
+                metricWriteV.Text = "0.00";
+                metricIopsV.Text = "0";
+                metricMetaV.Text = "0";
+                procBox.Text = L10n.T("NoAce");
+                infoRows["SessionDuration"].Text = "—";
             }
         }
 
@@ -1346,9 +1619,24 @@ namespace AceDiskMonitor
                 Hide();
                 return;
             }
-            if (timer != null) { timer.Dispose(); }
+            if (timer != null)
+            {
+                // 等正在执行的采样回调结束再释放非托管缓冲，防 use-after-free
+                using (var done = new System.Threading.ManualResetEvent(false))
+                {
+                    if (timer.Dispose(done)) done.WaitOne(3000);
+                }
+                timer = null;
+            }
             if (resizeDebounce != null) { resizeDebounce.Stop(); resizeDebounce.Dispose(); }
             if (trayIcon != null) { trayIcon.Visible = false; trayIcon.Dispose(); }
+            if (trayMenu != null) trayMenu.Dispose();
+            if (trayIconImage != null) trayIconImage.Dispose();
+            if (statusDot != null && statusDot.Region != null) statusDot.Region.Dispose();
+            foreach (var f in fontCache.Values) f.Dispose();
+            fontCache.Clear();
+            foreach (var f in ownedFonts) f.Dispose();
+            ownedFonts.Clear();
             AceProcessSampler.Release();
             base.OnFormClosing(e);
         }
@@ -1362,6 +1650,11 @@ namespace AceDiskMonitor
         private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
         [DllImport("user32.dll")]
         private static extern bool SetForegroundWindow(IntPtr hWnd);
+        [DllImport("user32.dll")]
+        private static extern bool SetProcessDPIAware();
+
+        // 单实例激活事件：已有实例监听，第二实例 Set 后激活其窗口
+        public static System.Threading.EventWaitHandle ActivateEvent;
 
         private static string WindowTitle { get { return L10n.T("AppTitle"); } }
         private static System.Threading.Mutex singleMutex;
@@ -1370,17 +1663,18 @@ namespace AceDiskMonitor
         public static void Main()
         {
             L10n.Load();
+            try { SetProcessDPIAware(); } catch { }   // 高分屏下避免系统位图拉伸模糊
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 
             // P0-5：全局异常处理
             Application.ThreadException += delegate(object s, System.Threading.ThreadExceptionEventArgs ex)
             {
-                try { MainForm_Log(string.Format(L10n.T("LogUnhandledUi"), ex.Exception.Message)); } catch { }
+                try { MainForm.Log(L10n.F("LogUnhandledUi", ex.Exception.Message), "unhandled-ui"); } catch { }
             };
             AppDomain.CurrentDomain.UnhandledException += delegate(object s, UnhandledExceptionEventArgs ex)
             {
-                try { MainForm_Log(string.Format(L10n.T("LogUnhandled"), ex.ExceptionObject == null ? L10n.T("Unknown") : ex.ExceptionObject.ToString())); } catch { }
+                try { MainForm.Log(L10n.F("LogUnhandled", ex.ExceptionObject == null ? L10n.T("Unknown") : ex.ExceptionObject.ToString()), "unhandled"); } catch { }
             };
 
             bool createdNew = false;
@@ -1402,6 +1696,14 @@ namespace AceDiskMonitor
                 ActivateExistingInstance();
                 return;
             }
+            try
+            {
+                bool evNew;
+                ActivateEvent = new System.Threading.EventWaitHandle(false,
+                    System.Threading.EventResetMode.AutoReset,
+                    @"Local\AceDiskMonitor_Activate", out evNew);
+            }
+            catch { ActivateEvent = null; }
 
             Application.Run(new MainForm());
 
@@ -1410,20 +1712,18 @@ namespace AceDiskMonitor
             singleMutex.Close();
         }
 
-        private static void MainForm_Log(string msg)
+        private static void ActivateExistingInstance()
         {
             try
             {
-                string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AceDiskMonitor", "log");
-                Directory.CreateDirectory(dir);
-                string file = Path.Combine(dir, DateTime.Now.ToString("yyyy-MM-dd") + ".log");
-                File.AppendAllText(file, DateTime.Now.ToString("HH:mm:ss.fff") + "  " + msg + Environment.NewLine, Encoding.UTF8);
+                // 首选命名事件通知已有实例（不依赖其界面语言/标题）
+                using (var ev = System.Threading.EventWaitHandle.OpenExisting(@"Local\AceDiskMonitor_Activate"))
+                {
+                    ev.Set();
+                    return;
+                }
             }
             catch { }
-        }
-
-        private static void ActivateExistingInstance()
-        {
             try
             {
                 IntPtr hwnd = FindWindow(null, WindowTitle);

@@ -32,7 +32,7 @@
 - **托盘常驻**：点窗口关闭按钮只是隐藏到托盘；双击托盘图标恢复；托盘右键菜单「显示主窗口 / 退出监控」。
 - **单实例**：重复启动会激活已有窗口，不会开第二个。
 - **开机自启动**：勾选即写入 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`（值名 `ACE硬盘监控`，值为带引号的 exe 完整路径），无需管理员权限。
-- **日志**：`%LOCALAPPDATA%\AceDiskMonitor\log\yyyy-MM-dd.log`（按天追加；报警、会话起止、自适应阈值更新、异常都会记录）。
+- **日志**：`%LOCALAPPDATA%\AceDiskMonitor\log\yyyy-MM-dd.log`（按天追加，保留 30 天；报警、会话起止、自适应阈值更新、异常都会记录）。
 - **全局异常处理**：UI 线程与非 UI 线程的未处理异常均写入日志，不弹崩溃框。
 - **窗口缩放**：控件位置与字号按比例缩放（最小 720×520）。
 - **零依赖**：仅依赖 Windows 自带的 .NET Framework 4.x，单文件编译，不需要安装 .NET SDK / Visual Studio / PowerShell。
@@ -88,7 +88,7 @@ python make-icon.py
 
 ## 报警规则与阈值
 
-阈值目前写在 `ace-monitor.cs` 的 `MainForm` 字段里（没有设置界面/配置文件），修改后重新编译即可。
+阈值默认值写在 `ace-monitor.cs` 的 `MainForm` 字段里；其中三项可在注册表 `HKCU\Software\AceDiskMonitor` 覆盖（字符串或数值均可，改后重启生效）：`WriteSustainMBps`（持续写入 MB/s）、`WriteSpikeMBps`（突发写入 MB/s）、`CumulativeGB`（累计写入 GB）。托盘右键菜单可「静音 1 小时 / 恢复声音」，静音状态同样存注册表。
 
 | 字段 | 默认值 | 说明 |
 |---|---:|---|
@@ -100,12 +100,8 @@ python make-icon.py
 | `Adaptive` | true | 是否启用自适应基线 |
 | `BaselineSec` | 60 | 会话开始后用于收集安静样本的秒数 |
 | `UpdateAdaptive` 里系数 | 2.5σ | 有效阈值 = `max(默认阈值, 均值 + 2.5×标准差)`，最少 20 个样本 |
-| `ReadMBps` / `ReadSustain` | 15.0 / 3 | 读取类阈值（v2 已不参与报警，仅保留字段与显示） |
-| `ReadIOPS` / `IopsSustain` | 1000 / 3 | 读取 IOPS 阈值（同上，不参与报警） |
-| `MetaIOPS` / `MetaSustain` | 2000 / 3 | 元数据操作阈值（同上，不参与报警） |
-| `ScanMode` | true | 保留字段（同上，不参与报警） |
 
-> 说明：自适应后，突发写入阈值取 `max(60, 3 × 有效持续读取阈值)`；只有「持续写入 / 突发写入 / 累计写入」会真正触发报警。
+> 说明：自适应后，突发写入阈值取 `max(突发默认值, 6 × 有效持续写入阈值)`（默认 10 MB/s → 60 MB/s）；只有「持续写入 / 突发写入 / 累计写入」会真正触发报警，读取/扫描/元数据只显示不报警。
 
 ## 目录结构
 
@@ -171,8 +167,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\legacy\ace-disk-monitor.ps
 4. **采样间隔异常**（> 3×Interval，例如系统休眠/卡顿）时会丢弃该次样本并重建基线，避免把长间隔的字节差算成瞬时高速度。
 5. **关闭 ≠ 退出**：点窗口的 × 只是隐藏到托盘，退出请用托盘右键菜单；程序为单实例。
 6. **未签名 exe 提示**：首次运行可能触发 SmartScreen 或杀软误报（程序读取进程 I/O 计数器、写 HKCU 的 Run 键）。建议先看源码再自行用 `build-exe.cmd` 编译；仓库默认 `.gitignore` 忽略编译产物 exe。
-7. **阈值写死在源码**：v2 无设置界面/配置文件，改阈值需修改 `ace-monitor.cs` 后重新编译。
-8. **日志不自动清理**：位于 `%LOCALAPPDATA%\AceDiskMonitor\log\`，按天一个文件，需自行定期删除。
+7. **阈值无设置界面**：三项写入阈值可通过注册表覆盖（见「报警规则与阈值」），其余参数改源码后重新编译。
+8. **日志自动清理**：位于 `%LOCALAPPDATA%\AceDiskMonitor\log\`，按天一个文件，启动时删除 30 天前的日志；同类异常日志 1 分钟最多记一条。
 9. **仅 Windows**：不支持 macOS / Linux。
 10. **`build-exe.cmd` 为纯 ASCII 脚本**（避免不同代码页的 cmd 乱码），输出文件名为 `ACE-Disk-Monitor.exe`，可按需改名；legacy 的 `ace-monitor-ui.ps1` 为 UTF-8 with BOM（PowerShell 5.1 识别中文所需）。
 11. **合规提醒**：在 GitHub 公开时请注意项目定位为「磁盘 I/O 观察/SSD 写入寿命诊断」工具，避免出现「绕过、破解、隐藏、对抗反作弊」等描述；不要提交任何游戏文件、驱动或逆向资料。
