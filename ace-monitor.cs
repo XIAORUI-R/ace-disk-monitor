@@ -1336,7 +1336,7 @@ private List<double> baseW = new List<double>();
                 bool uiVisible = Visible && WindowState != FormWindowState.Minimized;
                 if (uiVisible)
                 {
-                    timeLabel.Text = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+                    timeLabel.Text = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
                     UpdateSourceLabel();
                 }
 
