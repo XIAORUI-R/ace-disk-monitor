@@ -352,7 +352,7 @@ namespace AceDiskMonitor
         {
             // WMI 可能挂起无超时：放后台线程，5 秒未回就放弃本轮（线程只写本地结果）
             List<ProcIoSnapshot> result = null;
-            var th = new System.Threading.Thread(delegate { result = SnapshotWmiCore(); });
+            var th = new System.Threading.Thread((System.Threading.ThreadStart)delegate { result = SnapshotWmiCore(); });
             th.IsBackground = true;
             th.Start();
             if (!th.Join(5000))
@@ -1251,7 +1251,7 @@ private List<double> baseW = new List<double>();
         {
             var ev = Program.ActivateEvent;
             if (ev == null) return;
-            activateThread = new System.Threading.Thread(delegate
+            activateThread = new System.Threading.Thread((System.Threading.ThreadStart)delegate
             {
                 while (!allowExit)
                 {
