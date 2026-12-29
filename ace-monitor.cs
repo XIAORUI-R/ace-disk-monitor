@@ -857,8 +857,8 @@ private List<double> baseW = new List<double>();
             // 数据来源标签（P0-5：显示采样方式）
             sourceLabel = MakeLabel(L10n.F("DataSource", L10n.T("Initializing")), 24, 26, 460, 18, f8, C_Sub);
 
-            timeLabel = MakeLabel("", 0, 0, 150, 24, f9, C_Sub, true);
-            timeLabel.Location = new Point(658, 4);
+            timeLabel = MakeLabel("", 0, 0, 175, 24, f9, C_Sub, true);
+            timeLabel.Location = new Point(632, 4);
 
             autoStartCheck = new CheckBox();
             autoStartCheck.Text = L10n.T("AutoStart");
@@ -875,7 +875,7 @@ private List<double> baseW = new List<double>();
             langBox = new ComboBox();
             langBox.DropDownStyle = ComboBoxStyle.DropDownList;
             langBox.Location = new Point(500, 32);
-            langBox.Size = new Size(200, 24);
+            langBox.Size = new Size(130, 24);
             langBox.Font = f9;
             langBox.BackColor = C_Panel;
             langBox.ForeColor = C_Text;
