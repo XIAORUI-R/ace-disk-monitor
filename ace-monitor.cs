@@ -858,7 +858,7 @@ private List<double> baseW = new List<double>();
             sourceLabel = MakeLabel(L10n.F("DataSource", L10n.T("Initializing")), 24, 26, 460, 18, f8, C_Sub);
 
             timeLabel = MakeLabel("", 0, 0, 150, 24, f9, C_Sub, true);
-            timeLabel.Location = new Point(705, 4);
+            timeLabel.Location = new Point(658, 4);
 
             autoStartCheck = new CheckBox();
             autoStartCheck.Text = L10n.T("AutoStart");
