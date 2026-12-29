@@ -32,7 +32,7 @@ Ele apenas usa os contadores de E/S de processos do sistema para exibição — 
 - **Residente na bandeja do sistema**: clicar no botão de fechar da janela apenas a oculta na bandeja; clique duplo no ícone da bandeja para restaurar; menu de contexto da bandeja «Mostrar janela principal / Sair do monitoramento».
 - **Instância única**: executar novamente ativa a janela existente, não abre uma segunda.
 - **Inicialização automática**: marcar a caixa grava em `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (nome do valor `ACE硬盘监控`, valor: caminho completo do exe entre aspas), sem precisar de privilégios de administrador.
-- **Logs**: `%LOCALAPPDATA%\AceDiskMonitor\log\yyyy-MM-dd.log` (acrescentado por dia; alertas, início/fim de sessão, atualizações do limite adaptativo e exceções são registrados).
+- **Logs**: `%LOCALAPPDATA%\AceDiskMonitor\log\yyyy-MM-dd.log` (acrescentado por dia, mantido por 30 dias; alertas, início/fim de sessão, atualizações do limite adaptativo e exceções são registrados).
 - **Tratamento global de exceções**: exceções não tratadas tanto da thread da interface quanto de outras threads são gravadas no log, sem exibir caixa de erro.
 - **Redimensionamento da janela**: a posição dos controles e o tamanho da fonte são escalados proporcionalmente (mínimo 720×520).
 - **Zero dependências**: depende apenas do .NET Framework 4.x incluído no Windows, compila em um único arquivo, não precisa instalar .NET SDK / Visual Studio / PowerShell.
@@ -88,7 +88,7 @@ Implementado apenas com a biblioteca padrão do Python, gera `ace-monitor.ico` e
 
 ## Regras de alerta e limites
 
-Os limites estão atualmente escritos nos campos de `MainForm` em `ace-monitor.cs` (não há interface de configurações nem arquivo de configuração); após alterá-los, basta recompilar.
+Os limites padrão estão escritos nos campos de `MainForm` em `ace-monitor.cs`; três deles podem ser sobrescritos no registro em `HKCU\Software\AceDiskMonitor` (texto ou número, reinicie para aplicar): `WriteSustainMBps` (escrita sustentada, MB/s), `WriteSpikeMBps` (escrita repentina, MB/s), `CumulativeGB` (escrita acumulada, GB). O menu de contexto da bandeja oferece «Silenciar por 1 hora / Reativar som»; o estado de silêncio também é guardado no registro.
 
 | Campo | Valor padrão | Descrição |
 |---|---:|---|
@@ -100,12 +100,8 @@ Os limites estão atualmente escritos nos campos de `MainForm` em `ace-monitor.c
 | `Adaptive` | true | Se a linha de base adaptativa está ativada |
 | `BaselineSec` | 60 | Segundos após o início da sessão para coletar amostras tranquilas |
 | Coeficiente em `UpdateAdaptive` | 2.5σ | Limite efetivo = `max(limite padrão, média + 2.5×desvio padrão)`, no mínimo 20 amostras |
-| `ReadMBps` / `ReadSustain` | 15.0 / 3 | Limites de leitura (na v2 não participam mais dos alertas, apenas os campos e a exibição são mantidos) |
-| `ReadIOPS` / `IopsSustain` | 1000 / 3 | Limite de IOPS de leitura (idem, não participa dos alertas) |
-| `MetaIOPS` / `MetaSustain` | 2000 / 3 | Limite de operações de metadados (idem, não participa dos alertas) |
-| `ScanMode` | true | Campo mantido (idem, não participa dos alertas) |
 
-> Nota: após a adaptação, o limite de escrita repentina é `max(60, 3 × limite efetivo de leitura sustentada)`; apenas «escrita sustentada / escrita repentina / escrita acumulada» realmente acionam um alerta.
+> Nota: após a adaptação, o limite de escrita repentina é `max(valor padrão de pico, 6 × limite efetivo de escrita sustentada)` (padrão 10 MB/s → 60 MB/s); apenas «escrita sustentada / escrita repentina / escrita acumulada» realmente acionam um alerta, enquanto leitura/varredura/metadados são apenas exibidos.
 
 ## Estrutura de diretórios
 
@@ -171,8 +167,8 @@ Parâmetros comuns (descrição completa nos comentários `.PARAMETER` do cabeç
 4. **Intervalo de amostragem anormal** (> 3×Interval, por exemplo por suspensão ou travamento do sistema): descarta essa amostra e reconstrói a linha de base, evitando que a diferença de bytes de um intervalo longo seja calculada como velocidade instantânea alta.
 5. **Fechar ≠ sair**: clicar no × da janela apenas a oculta na bandeja; para sair use o menu de contexto da bandeja; o programa é de instância única.
 6. **Aviso de exe não assinado**: a primeira execução pode acionar o SmartScreen ou um falso positivo do antivírus (o programa lê os contadores de E/S de processos e grava a chave Run do HKCU). Recomenda-se ler o código-fonte e compilar você mesmo com `build-exe.cmd`; o `.gitignore` padrão do repositório ignora o exe gerado.
-7. **Limites fixos no código-fonte**: a v2 não tem interface de configurações nem arquivo de configuração; para mudar os limites é preciso alterar `ace-monitor.cs` e recompilar.
-8. **Os logs não são limpos automaticamente**: ficam em `%LOCALAPPDATA%\AceDiskMonitor\log\`, um arquivo por dia; é preciso apagá-los periodicamente à mão.
+7. **Sem interface de configurações para os limites**: os três limites de escrita podem ser sobrescritos pelo registro (veja «Regras de alerta e limites»); os demais parâmetros exigem alterar o código-fonte e recompilar.
+8. **Limpeza automática de logs**: localizados em `%LOCALAPPDATA%\AceDiskMonitor\log\`, um arquivo por dia; na inicialização, logs com mais de 30 dias são excluídos, e uma mesma exceção é registrada no máximo uma vez por minuto.
 9. **Apenas Windows**: não é compatível com macOS / Linux.
 10. **`build-exe.cmd` é um script em ASCII puro** (para evitar caracteres corrompidos no cmd com diferentes páginas de código), o arquivo de saída chama-se `ACE-Disk-Monitor.exe` e pode ser renomeado conforme necessário; o `ace-monitor-ui.ps1` do legacy é UTF-8 com BOM (necessário para o PowerShell 5.1 reconhecer o chinês).
 11. **Lembrete de conformidade**: ao publicar no GitHub, observe que o projeto se posiciona como uma ferramenta de «observação de E/S de disco / diagnóstico da vida útil de escrita do SSD», evite descrições como «contornar, quebrar, ocultar, combater o anti-cheat»; não envie nenhum arquivo do jogo, driver ou material de engenharia reversa.

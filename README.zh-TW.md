@@ -32,7 +32,7 @@
 - **系統匣常駐**：點視窗關閉按鈕只是隱藏到系統匣；雙擊系統匣圖示還原；系統匣右鍵選單「显示主窗口 / 退出监控」。
 - **單一執行個體**：重複啟動會啟用既有視窗，不會開第二個。
 - **開機自動啟動**：勾選即寫入 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`（值名 `ACE硬盘监控`，值為帶引號的 exe 完整路徑），無需系統管理員權限。
-- **日誌**：`%LOCALAPPDATA%\AceDiskMonitor\log\yyyy-MM-dd.log`（按天附加；警報、工作階段起止、自適應門檻更新、例外都會記錄）。
+- **日誌**：`%LOCALAPPDATA%\AceDiskMonitor\log\yyyy-MM-dd.log`（按天附加，保留 30 天；警報、工作階段起止、自適應門檻更新、例外都會記錄）。
 - **全域例外處理**：UI 執行緒與非 UI 執行緒的未處理例外均寫入日誌，不彈出當機對話方塊。
 - **視窗縮放**：控制項位置與字型大小按比例縮放（最小 720×520）。
 - **零相依性**：僅依賴 Windows 內建的 .NET Framework 4.x，單檔案編譯，不需要安裝 .NET SDK / Visual Studio / PowerShell。
@@ -88,7 +88,7 @@ python make-icon.py
 
 ## 警報規則與門檻
 
-門檻目前寫在 `ace-monitor.cs` 的 `MainForm` 欄位裡（沒有設定介面/設定檔），修改後重新編譯即可。
+門檻預設值寫在 `ace-monitor.cs` 的 `MainForm` 欄位裡；其中三項可在登錄檔 `HKCU\Software\AceDiskMonitor` 覆蓋（字串或數值均可，改後重啟生效）：`WriteSustainMBps`（持續寫入 MB/s）、`WriteSpikeMBps`（突發寫入 MB/s）、`CumulativeGB`（累計寫入 GB）。系統匣右鍵選單可「靜音 1 小時 / 恢復聲音」，靜音狀態同樣存登錄檔。
 
 | 欄位 | 預設值 | 說明 |
 |---|---:|---|
@@ -100,12 +100,8 @@ python make-icon.py
 | `Adaptive` | true | 是否啟用自適應基準 |
 | `BaselineSec` | 60 | 工作階段開始後用於收集安靜樣本的秒數 |
 | `UpdateAdaptive` 裡係數 | 2.5σ | 有效門檻 = `max(預設門檻, 平均值 + 2.5×標準差)`，最少 20 個樣本 |
-| `ReadMBps` / `ReadSustain` | 15.0 / 3 | 讀取類門檻（v2 已不參與警報，僅保留欄位與顯示） |
-| `ReadIOPS` / `IopsSustain` | 1000 / 3 | 讀取 IOPS 門檻（同上，不參與警報） |
-| `MetaIOPS` / `MetaSustain` | 2000 / 3 | 中繼資料操作門檻（同上，不參與警報） |
-| `ScanMode` | true | 保留欄位（同上，不參與警報） |
 
-> 說明：自適應後，突發寫入門檻取 `max(60, 3 × 有效持續讀取門檻)`；只有「持續寫入 / 突發寫入 / 累計寫入」會真正觸發警報。
+> 說明：自適應後，突發寫入門檻取 `max(突發預設值, 6 × 有效持續寫入門檻)`（預設 10 MB/s → 60 MB/s）；只有「持續寫入 / 突發寫入 / 累計寫入」會真正觸發警報，讀取/掃描/中繼資料只顯示不警報。
 
 ## 目錄結構
 
@@ -171,8 +167,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\legacy\ace-disk-monitor.ps
 4. **取樣間隔異常**（> 3×Interval，例如系統休眠/卡頓）時會捨棄該次樣本並重建基準，避免把長間隔的位元組差算成瞬時高速度。
 5. **關閉 ≠ 結束**：點視窗的 × 只是隱藏到系統匣，結束請用系統匣右鍵選單；程式為單一執行個體。
 6. **未簽署 exe 提示**：首次執行可能觸發 SmartScreen 或防毒軟體誤報（程式讀取行程 I/O 計數器、寫 HKCU 的 Run 鍵）。建議先看原始碼再自行用 `build-exe.cmd` 編譯；儲存庫預設 `.gitignore` 忽略編譯產物 exe。
-7. **門檻寫死在原始碼**：v2 無設定介面/設定檔，改門檻需修改 `ace-monitor.cs` 後重新編譯。
-8. **日誌不自動清理**：位於 `%LOCALAPPDATA%\AceDiskMonitor\log\`，按天一個檔案，需自行定期刪除。
+7. **門檻無設定介面**：三項寫入門檻可透過登錄檔覆蓋（見「警報規則與門檻」），其餘參數改原始碼後重新編譯。
+8. **日誌自動清理**：位於 `%LOCALAPPDATA%\AceDiskMonitor\log\`，按天一個檔案，啟動時刪除 30 天前的日誌；同類例外日誌 1 分鐘最多記一條。
 9. **僅 Windows**：不支援 macOS / Linux。
 10. **`build-exe.cmd` 為純 ASCII 腳本**（避免不同字碼頁的 cmd 亂碼），輸出檔名為 `ACE-Disk-Monitor.exe`，可按需改名；legacy 的 `ace-monitor-ui.ps1` 為 UTF-8 with BOM（PowerShell 5.1 識別中文所需）。
 11. **合規提醒**：在 GitHub 公開時請注意專案定位為「磁碟 I/O 觀察/SSD 寫入壽命診斷」工具，避免出現「繞過、破解、隱藏、對抗反作弊」等描述；不要提交任何遊戲檔案、驅動程式或逆向資料。

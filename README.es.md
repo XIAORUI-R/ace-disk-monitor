@@ -32,7 +32,7 @@ Solo utiliza los contadores de E/S de procesos del sistema para mostrarlos: no i
 - **Residente en la bandeja del sistema**: al pulsar el botón de cerrar de la ventana solo se oculta en la bandeja; doble clic en el icono de la bandeja para restaurarla; menú contextual de la bandeja «Mostrar ventana principal / Salir de la monitorización».
 - **Instancia única**: volver a iniciarlo activa la ventana existente, no abre una segunda.
 - **Inicio automático al arrancar**: al marcar la casilla se escribe en `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (nombre del valor `ACE硬盘监控`, valor: ruta completa del exe entre comillas), sin necesidad de permisos de administrador.
-- **Registros**: `%LOCALAPPDATA%\AceDiskMonitor\log\yyyy-MM-dd.log` (se añade por días; se registran las alertas, el inicio y fin de sesión, las actualizaciones del umbral adaptativo y las excepciones).
+- **Registros**: `%LOCALAPPDATA%\AceDiskMonitor\log\yyyy-MM-dd.log` (se añade por días, se conserva 30 días; se registran las alertas, el inicio y fin de sesión, las actualizaciones del umbral adaptativo y las excepciones).
 - **Gestión global de excepciones**: las excepciones no controladas tanto del hilo de la interfaz como de otros hilos se escriben en el registro, sin mostrar cuadros de error.
 - **Redimensionado de la ventana**: la posición de los controles y el tamaño de fuente se escalan proporcionalmente (mínimo 720×520).
 - **Cero dependencias**: solo depende de .NET Framework 4.x, incluido en Windows; se compila en un solo archivo y no requiere instalar .NET SDK / Visual Studio / PowerShell.
@@ -88,7 +88,7 @@ Implementado solo con la biblioteca estándar de Python, genera `ace-monitor.ico
 
 ## Reglas de alerta y umbrales
 
-Los umbrales están actualmente escritos en los campos de `MainForm` en `ace-monitor.cs` (no hay interfaz de configuración ni archivo de configuración); tras modificarlos basta con recompilar.
+Los umbrales predeterminados están escritos en los campos de `MainForm` en `ace-monitor.cs`; tres de ellos pueden sobrescribirse en el registro en `HKCU\Software\AceDiskMonitor` (cadena o número, reiniciar para aplicar): `WriteSustainMBps` (escritura sostenida, MB/s), `WriteSpikeMBps` (escritura repentina, MB/s), `CumulativeGB` (escritura acumulada, GB). El menú contextual de la bandeja ofrece «Silenciar 1 hora / Activar sonido»; el estado de silencio también se guarda en el registro.
 
 | Campo | Valor predeterminado | Descripción |
 |---|---:|---|
@@ -100,12 +100,8 @@ Los umbrales están actualmente escritos en los campos de `MainForm` en `ace-mon
 | `Adaptive` | true | Si se activa la línea base adaptativa |
 | `BaselineSec` | 60 | Segundos tras el inicio de la sesión para recopilar muestras tranquilas |
 | Coeficiente en `UpdateAdaptive` | 2.5σ | Umbral efectivo = `max(umbral predeterminado, media + 2.5×desviación estándar)`, mínimo 20 muestras |
-| `ReadMBps` / `ReadSustain` | 15.0 / 3 | Umbrales de lectura (en v2 ya no participan en las alertas, solo se conservan los campos y su visualización) |
-| `ReadIOPS` / `IopsSustain` | 1000 / 3 | Umbral de IOPS de lectura (igual que arriba, no participa en las alertas) |
-| `MetaIOPS` / `MetaSustain` | 2000 / 3 | Umbral de operaciones de metadatos (igual que arriba, no participa en las alertas) |
-| `ScanMode` | true | Campo conservado (igual que arriba, no participa en las alertas) |
 
-> Nota: tras la adaptación, el umbral de escritura repentina es `max(60, 3 × umbral efectivo de lectura sostenida)`; solo «escritura sostenida / escritura repentina / escritura acumulada» activan realmente una alerta.
+> Nota: tras la adaptación, el umbral de escritura repentina es `max(valor predeterminado de pico, 6 × umbral efectivo de escritura sostenida)` (predeterminado 10 MB/s → 60 MB/s); solo «escritura sostenida / escritura repentina / escritura acumulada» activan realmente una alerta, mientras que lectura/escaneo/metadatos solo se muestran.
 
 ## Estructura de directorios
 
@@ -171,8 +167,8 @@ Parámetros habituales (descripción completa en los comentarios `.PARAMETER` de
 4. **Intervalo de muestreo anómalo** (> 3×Interval, por ejemplo por suspensión o bloqueo del sistema): se descarta esa muestra y se reconstruye la línea base, para evitar que la diferencia de bytes de un intervalo largo se calcule como una velocidad instantánea alta.
 5. **Cerrar ≠ salir**: pulsar la × de la ventana solo la oculta en la bandeja; para salir usa el menú contextual de la bandeja; el programa es de instancia única.
 6. **Aviso por exe sin firmar**: la primera ejecución puede activar SmartScreen o un falso positivo del antivirus (el programa lee los contadores de E/S de procesos y escribe la clave Run de HKCU). Se recomienda revisar el código fuente y compilarlo uno mismo con `build-exe.cmd`; el `.gitignore` predeterminado del repositorio ignora el exe generado.
-7. **Umbrales fijados en el código fuente**: v2 no tiene interfaz de configuración ni archivo de configuración; para cambiar los umbrales hay que modificar `ace-monitor.cs` y recompilar.
-8. **Los registros no se limpian automáticamente**: están en `%LOCALAPPDATA%\AceDiskMonitor\log\`, un archivo por día; hay que eliminarlos periódicamente a mano.
+7. **Sin interfaz de configuración para los umbrales**: los tres umbrales de escritura pueden sobrescribirse mediante el registro (véase «Reglas de alerta y umbrales»); el resto de parámetros requiere modificar el código fuente y recompilar.
+8. **Limpieza automática de registros**: ubicados en `%LOCALAPPDATA%\AceDiskMonitor\log\`, un archivo por día; al arrancar se eliminan los registros de más de 30 días, y una misma excepción se registra como máximo una vez por minuto.
 9. **Solo Windows**: no es compatible con macOS / Linux.
 10. **`build-exe.cmd` es un script en ASCII puro** (para evitar caracteres corruptos en cmd con distintas páginas de códigos), el archivo de salida se llama `ACE-Disk-Monitor.exe` y se puede renombrar según se necesite; el `ace-monitor-ui.ps1` de legacy es UTF-8 con BOM (necesario para que PowerShell 5.1 reconozca el chino).
 11. **Recordatorio de cumplimiento**: al publicarlo en GitHub, ten en cuenta que el proyecto se posiciona como una herramienta de «observación de E/S de disco / diagnóstico de la vida útil de escritura del SSD», evita descripciones como «eludir, crackear, ocultar, contrarrestar el antitrampas»; no subas ningún archivo del juego, controlador ni material de ingeniería inversa.

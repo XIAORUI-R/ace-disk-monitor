@@ -32,7 +32,7 @@ Es nutzt nur die I/O-Zähler der Systemprozesse zur Anzeige – keine Injektion,
 - **Dauerhaft im Infobereich**: Ein Klick auf die Schließen-Schaltfläche des Fensters versteckt es nur im Infobereich; Doppelklick auf das Symbol im Infobereich stellt es wieder her; Kontextmenü im Infobereich: „Hauptfenster anzeigen / Überwachung beenden“.
 - **Einzelinstanz**: Erneutes Starten aktiviert das vorhandene Fenster und öffnet kein zweites.
 - **Autostart**: Das Anhaken schreibt in `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (Wertname `ACE硬盘监控`, Wert ist der vollständige exe-Pfad in Anführungszeichen), ohne Administratorrechte.
-- **Protokoll**: `%LOCALAPPDATA%\AceDiskMonitor\log\yyyy-MM-dd.log` (täglich angehängt; Warnungen, Sitzungsbeginn/-ende, Aktualisierungen der adaptiven Schwellenwerte und Ausnahmen werden alle protokolliert).
+- **Protokoll**: `%LOCALAPPDATA%\AceDiskMonitor\log\yyyy-MM-dd.log` (täglich angehängt, 30 Tage aufbewahrt; Warnungen, Sitzungsbeginn/-ende, Aktualisierungen der adaptiven Schwellenwerte und Ausnahmen werden alle protokolliert).
 - **Globale Ausnahmebehandlung**: Unbehandelte Ausnahmen sowohl des UI-Threads als auch anderer Threads werden ins Protokoll geschrieben, ohne Absturz-Dialog.
 - **Fenster-Skalierung**: Positionen der Steuerelemente und Schriftgrößen skalieren proportional (mindestens 720×520).
 - **Null Abhängigkeiten**: Hängt nur vom in Windows enthaltenen .NET Framework 4.x ab, Kompilierung als einzelne Datei, keine Installation von .NET SDK / Visual Studio / PowerShell erforderlich.
@@ -88,7 +88,7 @@ Reine Implementierung mit der Python-Standardbibliothek, Ausgabe ist ein `ace-mo
 
 ## Warnregeln und Schwellenwerte
 
-Die Schwellenwerte sind derzeit in den Feldern von `MainForm` in `ace-monitor.cs` hinterlegt (keine Einstellungsoberfläche/Konfigurationsdatei); nach einer Änderung einfach neu kompilieren.
+Die Standard-Schwellenwerte stehen in den Feldern von `MainForm` in `ace-monitor.cs`; drei davon lassen sich in der Registrierung unter `HKCU\Software\AceDiskMonitor` überschreiben (Zeichenfolge oder Zahl, Neustart zum Übernehmen): `WriteSustainMBps` (dauerhaftes Schreiben, MB/s), `WriteSpikeMBps` (Schreibspitze, MB/s), `CumulativeGB` (kumulatives Schreiben, GB). Das Tray-Kontextmenü bietet „1 Stunde stumm / Ton an“; der Stumm-Status wird ebenfalls in der Registrierung gespeichert.
 
 | Feld | Standardwert | Beschreibung |
 |---|---:|---|
@@ -100,12 +100,8 @@ Die Schwellenwerte sind derzeit in den Feldern von `MainForm` in `ace-monitor.cs
 | `Adaptive` | true | Ob die adaptive Basislinie aktiviert ist |
 | `BaselineSec` | 60 | Sekunden nach Sitzungsbeginn zum Sammeln ruhiger Proben |
 | Koeffizient in `UpdateAdaptive` | 2.5σ | Wirksamer Schwellenwert = `max(Standard-Schwellenwert, Mittelwert + 2,5×Standardabweichung)`, mindestens 20 Proben |
-| `ReadMBps` / `ReadSustain` | 15.0 / 3 | Lese-Schwellenwerte (in v2 nicht mehr an Warnungen beteiligt, nur Feld und Anzeige bleiben) |
-| `ReadIOPS` / `IopsSustain` | 1000 / 3 | Lese-IOPS-Schwellenwert (wie oben, nicht an Warnungen beteiligt) |
-| `MetaIOPS` / `MetaSustain` | 2000 / 3 | Schwellenwert für Metadatenoperationen (wie oben, nicht an Warnungen beteiligt) |
-| `ScanMode` | true | Beibehaltenes Feld (wie oben, nicht an Warnungen beteiligt) |
 
-> Hinweis: Nach der Anpassung beträgt der Schwellenwert für Schreibspitzen `max(60, 3 × wirksamer Schwellenwert für dauerhaftes Lesen)`; nur „dauerhaftes Schreiben / Schreibspitze / kumulatives Schreiben“ lösen tatsächlich eine Warnung aus.
+> Hinweis: Nach der Anpassung beträgt der Schwellenwert für Schreibspitzen `max(Standardwert für Spitzen, 6 × wirksamer Schwellenwert für dauerhaftes Schreiben)` (Standard 10 MB/s → 60 MB/s); nur „dauerhaftes Schreiben / Schreibspitze / kumulatives Schreiben“ lösen tatsächlich eine Warnung aus, Lesen/Scans/Metadaten werden nur angezeigt.
 
 ## Verzeichnisstruktur
 
@@ -171,8 +167,8 @@ Häufig verwendete Parameter (vollständige Beschreibung siehe `.PARAMETER`-Komm
 4. **Bei einem ungewöhnlichen Abtastintervall** (> 3×Interval, z. B. System-Ruhezustand/Hänger) wird diese Probe verworfen und die Basislinie neu aufgebaut, um zu vermeiden, dass die Byte-Differenz eines langen Intervalls als momentan hohe Geschwindigkeit berechnet wird.
 5. **Schließen ≠ Beenden**: Ein Klick auf das × des Fensters versteckt es nur im Infobereich; zum Beenden das Kontextmenü im Infobereich verwenden; das Programm ist eine Einzelinstanz.
 6. **Hinweis zur unsignierten exe**: Beim ersten Ausführen kann SmartScreen oder ein Fehlalarm der Antivirensoftware ausgelöst werden (das Programm liest Prozess-I/O-Zähler und schreibt in den Run-Schlüssel von HKCU). Es wird empfohlen, zuerst den Quellcode anzusehen und dann selbst mit `build-exe.cmd` zu kompilieren; die standardmäßige `.gitignore` des Repositorys ignoriert die kompilierte exe.
-7. **Schwellenwerte sind im Quellcode fest verdrahtet**: v2 hat keine Einstellungsoberfläche/Konfigurationsdatei; zum Ändern der Schwellenwerte muss `ace-monitor.cs` geändert und neu kompiliert werden.
-8. **Protokolle werden nicht automatisch bereinigt**: Sie befinden sich unter `%LOCALAPPDATA%\AceDiskMonitor\log\`, eine Datei pro Tag, und müssen regelmäßig selbst gelöscht werden.
+7. **Keine Einstellungsoberfläche für Schwellenwerte**: Die drei Schreib-Schwellenwerte lassen sich über die Registrierung überschreiben (siehe „Warnregeln und Schwellenwerte“); andere Parameter erfordern eine Änderung des Quellcodes und Neukompilieren.
+8. **Automatische Protokollbereinigung**: unter `%LOCALAPPDATA%\AceDiskMonitor\log\`, eine Datei pro Tag; beim Start werden Protokolle gelöscht, die älter als 30 Tage sind, und dieselbe Ausnahme wird höchstens einmal pro Minute protokolliert.
 9. **Nur Windows**: macOS / Linux werden nicht unterstützt.
 10. **`build-exe.cmd` ist ein reines ASCII-Skript** (um Zeichensalat von cmd unter verschiedenen Codepages zu vermeiden), der Ausgabedateiname ist `ACE-Disk-Monitor.exe` und kann bei Bedarf umbenannt werden; das legacy `ace-monitor-ui.ps1` ist UTF-8 with BOM (damit PowerShell 5.1 Chinesisch erkennt).
 11. **Compliance-Hinweis**: Achte bei der öffentlichen Bereitstellung auf GitHub darauf, das Projekt als Werkzeug zur „Beobachtung der Datenträger-I/O / Diagnose der SSD-Schreib-Lebensdauer“ zu positionieren und Beschreibungen wie „Umgehung, Cracken, Verstecken, Anti-Cheat bekämpfen“ zu vermeiden; reiche keine Spieldateien, Treiber oder Reverse-Engineering-Materialien ein.

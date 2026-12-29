@@ -32,7 +32,7 @@ Il n'utilise que les compteurs d'E/S des processus du système pour l'affichage 
 - **Résident dans la zone de notification** : cliquer sur le bouton de fermeture de la fenêtre ne fait que la masquer dans la zone de notification ; double-cliquer sur l'icône de la zone de notification la restaure ; menu contextuel de l'icône : « Afficher la fenêtre principale / Quitter la surveillance ».
 - **Instance unique** : un nouveau lancement active la fenêtre existante au lieu d'en ouvrir une deuxième.
 - **Démarrage automatique** : cocher la case écrit dans `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (nom de valeur `ACE硬盘监控`, valeur = chemin complet de l'exe entre guillemets), sans droits d'administrateur.
-- **Journal** : `%LOCALAPPDATA%\AceDiskMonitor\log\yyyy-MM-dd.log` (ajout par jour ; alertes, début/fin de session, mises à jour du seuil adaptatif et exceptions sont tous enregistrés).
+- **Journal** : `%LOCALAPPDATA%\AceDiskMonitor\log\yyyy-MM-dd.log` (ajout par jour, conservé 30 jours ; alertes, début/fin de session, mises à jour du seuil adaptatif et exceptions sont tous enregistrés).
 - **Gestion globale des exceptions** : les exceptions non gérées des threads UI et non-UI sont toutes écrites dans le journal, sans boîte de dialogue de plantage.
 - **Redimensionnement de la fenêtre** : la position des contrôles et la taille de police s'adaptent proportionnellement (minimum 720×520).
 - **Zéro dépendance** : dépend uniquement du .NET Framework 4.x fourni avec Windows, compilation en un seul fichier, aucune installation de .NET SDK / Visual Studio / PowerShell requise.
@@ -88,7 +88,7 @@ Implémentation en bibliothèque standard Python pure, produit un `ace-monitor.i
 
 ## Règles d'alerte et seuils
 
-Les seuils sont actuellement écrits dans les champs de `MainForm` dans `ace-monitor.cs` (pas d'interface de réglages ni de fichier de configuration) ; modifiez-les puis recompilez.
+Les seuils par défaut sont écrits dans les champs de `MainForm` dans `ace-monitor.cs` ; trois d'entre eux peuvent être remplacés dans le Registre sous `HKCU\Software\AceDiskMonitor` (chaîne ou nombre, redémarrage pour appliquer) : `WriteSustainMBps` (écriture soutenue, Mo/s), `WriteSpikeMBps` (pic d'écriture, Mo/s), `CumulativeGB` (écriture cumulée, Go). Le menu contextuel de la zone de notification propose « Silence 1 heure / Réactiver le son » ; l'état du silence est aussi stocké dans le Registre.
 
 | Champ | Valeur par défaut | Description |
 |---|---:|---|
@@ -100,12 +100,8 @@ Les seuils sont actuellement écrits dans les champs de `MainForm` dans `ace-mon
 | `Adaptive` | true | Activer ou non la ligne de base adaptative |
 | `BaselineSec` | 60 | Secondes après le début de la session pour collecter les échantillons calmes |
 | Coefficient dans `UpdateAdaptive` | 2.5σ | Seuil effectif = `max(seuil par défaut, moyenne + 2,5×écart type)`, au moins 20 échantillons |
-| `ReadMBps` / `ReadSustain` | 15.0 / 3 | Seuils de lecture (ne participent plus aux alertes en v2, seuls le champ et l'affichage sont conservés) |
-| `ReadIOPS` / `IopsSustain` | 1000 / 3 | Seuil d'IOPS de lecture (idem, ne participe pas aux alertes) |
-| `MetaIOPS` / `MetaSustain` | 2000 / 3 | Seuil d'opérations de métadonnées (idem, ne participe pas aux alertes) |
-| `ScanMode` | true | Champ conservé (idem, ne participe pas aux alertes) |
 
-> Remarque : après adaptation, le seuil de pic d'écriture vaut `max(60, 3 × seuil effectif de lecture soutenue)` ; seules « écriture soutenue / pic d'écriture / écriture cumulée » déclenchent réellement une alerte.
+> Remarque : après adaptation, le seuil de pic d'écriture vaut `max(valeur par défaut du pic, 6 × seuil effectif d'écriture soutenue)` (par défaut 10 Mo/s → 60 Mo/s) ; seules « écriture soutenue / pic d'écriture / écriture cumulée » déclenchent réellement une alerte, la lecture/le scan/les métadonnées sont en affichage seul.
 
 ## Structure des répertoires
 
@@ -171,8 +167,8 @@ Paramètres courants (description complète dans les commentaires `.PARAMETER` e
 4. **En cas d'intervalle d'échantillonnage anormal** (> 3×Interval, par exemple veille/blocage du système), cet échantillon est écarté et la ligne de base est reconstruite, afin d'éviter de calculer la différence d'octets d'un long intervalle comme une vitesse instantanée élevée.
 5. **Fermer ≠ quitter** : cliquer sur le × de la fenêtre ne fait que la masquer dans la zone de notification ; pour quitter, utilisez le menu contextuel de l'icône ; le programme est à instance unique.
 6. **Avertissement pour exe non signé** : le premier lancement peut déclencher SmartScreen ou un faux positif de l'antivirus (le programme lit les compteurs d'E/S des processus et écrit dans la clé Run de HKCU). Il est recommandé de d'abord consulter le code source, puis de compiler vous-même avec `build-exe.cmd` ; le `.gitignore` par défaut du dépôt ignore l'exe compilé.
-7. **Seuils codés en dur dans le code source** : la v2 n'a ni interface de réglages ni fichier de configuration ; pour changer les seuils, modifiez `ace-monitor.cs` puis recompilez.
-8. **Les journaux ne sont pas nettoyés automatiquement** : ils se trouvent dans `%LOCALAPPDATA%\AceDiskMonitor\log\`, un fichier par jour, à supprimer vous-même régulièrement.
+7. **Pas d'interface de réglages pour les seuils** : les trois seuils d'écriture peuvent être remplacés via le Registre (voir « Règles d'alerte et seuils ») ; les autres paramètres exigent de modifier le code source et de recompiler.
+8. **Nettoyage automatique du journal** : situé dans `%LOCALAPPDATA%\AceDiskMonitor\log\`, un fichier par jour ; au démarrage, les journaux de plus de 30 jours sont supprimés, et une même exception n'est journalisée qu'une fois par minute au maximum.
 9. **Windows uniquement** : macOS / Linux ne sont pas pris en charge.
 10. **`build-exe.cmd` est un script purement ASCII** (pour éviter les caractères illisibles de cmd selon les pages de codes), le fichier de sortie s'appelle `ACE-Disk-Monitor.exe` et peut être renommé au besoin ; le `ace-monitor-ui.ps1` legacy est en UTF-8 with BOM (nécessaire pour que PowerShell 5.1 reconnaisse le chinois).
 11. **Rappel de conformité** : lors d'une publication sur GitHub, veillez à positionner le projet comme un outil d'« observation des E/S disque / diagnostic de la durée de vie en écriture des SSD », en évitant les descriptions du type « contourner, cracker, masquer, contrer l'anti-triche » ; ne soumettez aucun fichier de jeu, pilote ou matériel de rétro-ingénierie.

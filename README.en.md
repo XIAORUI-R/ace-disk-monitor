@@ -32,7 +32,7 @@ It only displays data from system process I/O counters — no injection, no hook
 - **System tray resident**: clicking the window's close button only hides it to the tray; double-click the tray icon to restore; the tray context menu offers "显示主窗口 / 退出监控" (Show main window / Exit monitoring).
 - **Single instance**: launching it again activates the existing window instead of opening a second one.
 - **Start on boot**: checking the box writes to `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (value name `ACE硬盘监控`, value is the quoted full path of the exe); no administrator privileges needed.
-- **Logging**: `%LOCALAPPDATA%\AceDiskMonitor\log\yyyy-MM-dd.log` (appended daily; alerts, session start/end, adaptive threshold updates, and exceptions are all recorded).
+- **Logging**: `%LOCALAPPDATA%\AceDiskMonitor\log\yyyy-MM-dd.log` (appended daily, kept for 30 days; alerts, session start/end, adaptive threshold updates, and exceptions are all recorded).
 - **Global exception handling**: unhandled exceptions on both UI and non-UI threads are written to the log instead of showing a crash dialog.
 - **Window scaling**: control positions and font sizes scale proportionally (minimum 720×520).
 - **Zero dependencies**: only relies on the .NET Framework 4.x built into Windows, compiled from a single file; no .NET SDK / Visual Studio / PowerShell installation required.
@@ -88,7 +88,7 @@ Implemented with the pure Python standard library; outputs a multi-size `ace-mon
 
 ## Alert Rules and Thresholds
 
-Thresholds currently live in the `MainForm` fields in `ace-monitor.cs` (there is no settings UI or config file); edit them and recompile.
+Threshold defaults live in the `MainForm` fields in `ace-monitor.cs`; three of them can be overridden in the registry under `HKCU\Software\AceDiskMonitor` (string or numeric values, restart to apply): `WriteSustainMBps` (sustained-write MB/s), `WriteSpikeMBps` (burst-write MB/s), `CumulativeGB` (cumulative-write GB). The tray context menu offers "Mute for 1 hour / Unmute"; the mute state is also stored in the registry.
 
 | Field | Default | Description |
 |---|---:|---|
@@ -100,12 +100,8 @@ Thresholds currently live in the `MainForm` fields in `ace-monitor.cs` (there is
 | `Adaptive` | true | Whether the adaptive baseline is enabled |
 | `BaselineSec` | 60 | Seconds after session start used to collect quiet samples |
 | Coefficient in `UpdateAdaptive` | 2.5σ | Effective threshold = `max(default threshold, mean + 2.5×standard deviation)`, at least 20 samples |
-| `ReadMBps` / `ReadSustain` | 15.0 / 3 | Read thresholds (no longer alert in v2; fields and display retained only) |
-| `ReadIOPS` / `IopsSustain` | 1000 / 3 | Read IOPS threshold (same as above, does not alert) |
-| `MetaIOPS` / `MetaSustain` | 2000 / 3 | Metadata operations threshold (same as above, does not alert) |
-| `ScanMode` | true | Retained field (same as above, does not alert) |
 
-> Note: after adaptation, the burst-write threshold is `max(60, 3 × effective sustained-read threshold)`; only "sustained writes / burst writes / cumulative writes" actually trigger alerts.
+> Note: after adaptation, the burst-write threshold is `max(burst default, 6 × effective sustained-write threshold)` (default 10 MB/s → 60 MB/s); only "sustained writes / burst writes / cumulative writes" actually trigger alerts, while reads/scans/metadata are display-only.
 
 ## Directory Structure
 
@@ -171,8 +167,8 @@ Common parameters (see the `.PARAMETER` comments at the top of the script for fu
 4. **Abnormal sampling intervals** (> 3×Interval, e.g. system sleep/stutter) discard that sample and rebuild the baseline, avoiding counting a long interval's byte delta as an instantaneous high speed.
 5. **Close ≠ exit**: clicking the window's × only hides it to the tray; exit via the tray context menu; the program is single-instance.
 6. **Unsigned exe warnings**: the first run may trigger SmartScreen or antivirus false positives (the program reads process I/O counters and writes the HKCU Run key). It is recommended to read the source first and compile it yourself with `build-exe.cmd`; the repository's default `.gitignore` ignores the compiled exe.
-7. **Thresholds are hard-coded in the source**: v2 has no settings UI or config file; changing thresholds requires editing `ace-monitor.cs` and recompiling.
-8. **Logs are not cleaned up automatically**: located in `%LOCALAPPDATA%\AceDiskMonitor\log\`, one file per day; delete old ones yourself periodically.
+7. **No settings UI for thresholds**: the three write thresholds can be overridden via the registry (see "Alert Rules and Thresholds"); other parameters require editing the source and recompiling.
+8. **Automatic log cleanup**: located in `%LOCALAPPDATA%\AceDiskMonitor\log\`, one file per day; logs older than 30 days are deleted at startup, and the same kind of exception is logged at most once per minute.
 9. **Windows only**: macOS / Linux are not supported.
 10. **`build-exe.cmd` is a pure ASCII script** (to avoid garbled text in cmd under different code pages); the output file is named `ACE-Disk-Monitor.exe` and can be renamed as needed; legacy's `ace-monitor-ui.ps1` is UTF-8 with BOM (required for PowerShell 5.1 to recognize Chinese).
 11. **Compliance reminder**: when publishing on GitHub, keep the project positioned as a "disk I/O observation / SSD write-lifespan diagnostics" tool, and avoid descriptions like "bypass, crack, hide, counter anti-cheat"; do not commit any game files, drivers, or reverse-engineering materials.
