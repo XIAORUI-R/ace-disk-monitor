@@ -1,3 +1,5 @@
+[简体中文](README.md) | [繁體中文](README.zh-TW.md) | [English](README.en.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Deutsch](README.de.md) | [Français](README.fr.md) | [Español](README.es.md) | [Português](README.pt.md) | [Русский](README.ru.md)
+
 # ACE 硬盘监控（ACE Disk Monitor）
 
 一个 Windows 小工具：实时查看 **ACE（AntiCheatExpert）相关进程** 的磁盘 I/O，并在出现**异常写入**时提醒你。
