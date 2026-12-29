@@ -147,6 +147,7 @@ namespace AceDiskMonitor
             }
         }
 
+        static readonly int SelfPid = System.Diagnostics.Process.GetCurrentProcess().Id;
         static readonly Regex NameRe = new Regex(@"^(SGuard|ACE-|AntiCheatExpert)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
         static readonly Regex PathRe = new Regex(@"\\AntiCheatExpert\\", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
@@ -241,9 +242,9 @@ namespace AceDiskMonitor
                     name = Marshal.PtrToStringUni(namePtr, nameLen / 2);
 
                 // 名字不中时再查路径（与 README 一致），路径走缓存
-                bool match = pid > 0 && NameMatches(name);
+                bool match = pid > 0 && pid != SelfPid && NameMatches(name);
                 string path = "";
-                if (pid > 0 && !match)
+                if (pid > 0 && pid != SelfPid && !match)
                 {
                     path = CachedPath((int)pid, created);
                     match = path.Length > 0 && PathRe.IsMatch(path);
@@ -377,6 +378,7 @@ namespace AceDiskMonitor
                         {
                             string name = (o["Name"] as string) ?? "";
                             string path = (o["ExecutablePath"] as string) ?? "";
+                            if ((int)ToU64(o["ProcessId"]) == SelfPid) continue;
                             if (!NameMatches(name) && !(path.Length > 0 && PathRe.IsMatch(path))) continue;
                             result.Add(new ProcIoSnapshot
                             {
@@ -856,12 +858,12 @@ private List<double> baseW = new List<double>();
             sourceLabel = MakeLabel(L10n.F("DataSource", L10n.T("Initializing")), 24, 26, 460, 18, f8, C_Sub);
 
             timeLabel = MakeLabel("", 0, 0, 150, 24, f9, C_Sub, true);
-            timeLabel.Location = new Point(640, 4);
+            timeLabel.Location = new Point(705, 4);
 
             autoStartCheck = new CheckBox();
             autoStartCheck.Text = L10n.T("AutoStart");
             autoStartCheck.Location = new Point(500, 2);
-            autoStartCheck.Size = new Size(130, 24);
+            autoStartCheck.Size = new Size(200, 24);
             autoStartCheck.ForeColor = C_Sub;
             autoStartCheck.Font = f9;
             autoStartCheck.Checked = IsAutoStartEnabled();
@@ -873,7 +875,7 @@ private List<double> baseW = new List<double>();
             langBox = new ComboBox();
             langBox.DropDownStyle = ComboBoxStyle.DropDownList;
             langBox.Location = new Point(500, 32);
-            langBox.Size = new Size(130, 24);
+            langBox.Size = new Size(200, 24);
             langBox.Font = f9;
             langBox.BackColor = C_Panel;
             langBox.ForeColor = C_Text;
