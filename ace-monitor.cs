@@ -1045,7 +1045,7 @@ private List<double> baseW = new List<double>();
 
             trayIcon = new NotifyIcon();
             trayIcon.Text = L10n.T("AppTitle");
-            try { trayIconImage = Icon.ExtractAssociatedIcon(System.Reflection.Assembly.GetExecutingAssembly().Location); trayIcon.Icon = trayIconImage; }
+            try { trayIconImage = Icon.ExtractAssociatedIcon(System.Reflection.Assembly.GetExecutingAssembly().Location); trayIcon.Icon = trayIconImage; this.Icon = trayIconImage; }
             catch { trayIcon.Icon = SystemIcons.Application; }
             trayIcon.ContextMenuStrip = trayMenu;
             trayIcon.Visible = true;
